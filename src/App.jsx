@@ -939,7 +939,6 @@ function Contact({ service, setService, prefill, clearPrefill }) {
           <SplitText text="Get in Touch" />
           <p className="sub">Tell us about your project and we'll respond within 24 hours.</p>
           <ul className="info">
-            <li><b>Managing Director</b><span>{COMPANY.md}</span></li>
             <li><b>Email</b><a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a></li>
             {COMPANY.phone && <li><b>Mobile</b><a href={`tel:${COMPANY.phone.replace(/\s/g, '')}`}>{COMPANY.phone}</a></li>}
             <li><b>Location</b><span>{COMPANY.location}</span></li>
