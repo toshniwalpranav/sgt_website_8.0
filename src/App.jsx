@@ -1276,7 +1276,7 @@ function Gallery() {
   if (!SETTINGS.galleryUnderMaintenance) return <GalleryPhotos />
   return (
     <section id="gallery">
-      <div className="wrap narrow" style={{ textAlign: 'center' }}>
+      <div className="wrap" style={{ textAlign: 'center', maxWidth: 900 }}>
         <svg width="120" height="120" viewBox="0 0 120 120" role="img" aria-label="Maintenance">
           <circle cx="60" cy="60" r="56" fill="none" stroke="var(--accent)" strokeWidth="4" />
           <g>
@@ -1285,8 +1285,8 @@ function Gallery() {
             {!reduceMotion() && <animateTransform attributeName="transform" type="rotate" from="0 60 60" to="360 60 60" dur="6s" repeatCount="indefinite" />}
           </g>
         </svg>
-        <h2>Gallery is under maintenance</h2>
-        <p className="sub">We are updating our photos. Please visit again soon.</p>
+        <h2 style={{ maxWidth: 'none' }}>Gallery is under maintenance</h2>
+        <p className="sub" style={{ maxWidth: 'none', margin: '0 auto 32px' }}>We are updating our photos. Please visit again soon.</p>
         <button className="btn ghost" onClick={() => openPage('home')}>Back to home</button>
       </div>
     </section>
