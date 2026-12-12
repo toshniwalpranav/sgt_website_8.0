@@ -73,8 +73,9 @@
 .adm .jobform .three{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 14px;align-items:end}
 .adm .jobform select{display:block;width:100%;box-sizing:border-box;margin:4px 0;padding:8px;border:1px solid #ccc;border-radius:6px;font:inherit;font-weight:400;background:#fff;color:inherit}
 .adm .jobform input:not([type=checkbox]),.adm .jobform select{height:42px}.adm .jobform textarea{resize:vertical;line-height:1.5}
-.adm .jobform .check{display:flex;align-items:center;gap:8px;height:42px}
+.adm .jobform .openbox{display:flex;align-items:center;gap:8px;height:42px}
 .adm .jobform .actions{margin:0}
-.adm .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.adm .actions{display:flex;justify-content:flex-start;flex-wrap:wrap;gap:8px;margin-top:12px}
 .adm .resume{display:flex;flex-wrap:wrap;align-items:center;gap:12px;justify-content:space-between;padding:14px;margin:12px 0;border:1px dashed #e11d2a;border-radius:12px;background:#fff5f5}
 .adm .resume a{padding:11px 18px;border-radius:8px;background:#c4121f;color:#fff;font-weight:700;text-decoration:none}
+.adm .jobform .openbox input{width:18px;height:18px;flex:none;margin:0;padding:0}

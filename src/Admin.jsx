@@ -63,7 +63,7 @@ function JobForm({ job, set }) {
     {group('Dates and status', <>
       {date('posted', 'Posted on')}
       {date('closes', 'Last date to apply (optional)')}
-      <label className="check"><input type="checkbox" checked={job.open !== false} onChange={e => set({ ...job, open: e.target.checked })} /> Open for applications</label>
+      <label className="openbox"><input type="checkbox" checked={job.open !== false} onChange={e => set({ ...job, open: e.target.checked })} /> Open for applications</label>
     </>)}
     {group('Description', <>
       <label>Short summary (shown on the job card)<textarea rows="2" value={job.summary ?? ''} onChange={up('summary')} /></label>
