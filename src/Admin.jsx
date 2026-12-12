@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import * as data from './data.js'
 import './admin.css'
+import { isoDate, hiddenReason } from './dates.js'
 
 const api = async (url, method = 'GET', body) => {
   const r = await fetch('/api/' + url, { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) })
@@ -21,16 +22,19 @@ const blank = v => Array.isArray(v) ? (v.every(x => typeof x === 'string') ? [] 
   : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, blank(x)]))
   : typeof v === 'boolean' ? true : typeof v === 'number' ? 0 : ''
 
+const LABELS = { title: 'Title', dept: 'Department', type: 'Job type', mode: 'Work mode', location: 'Location', experience: 'Experience', posted: 'Posted', closes: 'Last date to apply', summary: 'Short summary', about: 'About the role', does: 'Work to do (one per line)', needs: 'Skills needed (one per line)', nice: 'Good to have (one per line)', open: 'Open for applications' }
 function Field({ value, set }) {
   if (typeof value === 'boolean') return <input type="checkbox" checked={value} onChange={e => set(e.target.checked)} />
   if (typeof value !== 'object' || !value) return <textarea rows={String(value).length > 70 ? 3 : 1} value={value ?? ''} onChange={e => set(typeof value === 'number' ? Number(e.target.value) || 0 : e.target.value)} />
   if (Array.isArray(value) && value.every(x => typeof x === 'string'))
     return <textarea rows={value.length + 1} value={value.join('\n')} onChange={e => set(e.target.value.split('\n'))} />
   const list = Array.isArray(value)
-  return Object.entries(value).map(([k, v]) => (
+  return Object.entries(value).filter(([k]) => k !== 'id' && k !== 'hidden').map(([k, v]) => (
     <label key={k} className={typeof v === 'object' ? 'card' : ''}>
-      <b>{list ? `#${+k + 1}` : k}</b>
-      <Field value={v} set={n => set(list ? value.map((x, i) => i === +k ? n : x) : { ...value, [k]: n })} />
+      <b>{list ? `#${+k + 1}` : LABELS[k] || k}</b>
+      {k === 'posted' || k === 'closes'
+        ? <input type="date" value={isoDate(v)} onChange={e => set({ ...value, [k]: e.target.value })} />
+        : <Field value={v} set={n => set(list ? value.map((x, i) => i === +k ? n : x) : { ...value, [k]: n })} />}
     </label>
   ))
 }
@@ -86,36 +90,43 @@ function Editor({ id }) {
         <button className="orange" onClick={save}>Save and publish</button>
       </div>
       <div className="cols">
-        <div className="grow">
-          {!records && <Field value={value} set={change} />}
-          {records && value.map((item, i) => (
+        {records && <div className="list">
+          {value.map((item, i) => (
             <div key={i} className={i === open ? 'block on' : 'block'}>
-              <div className="bar">
-                <button className="title" onClick={() => setOpen(i === open ? -1 : i)}>{titleOf(item, i)}</button>
-                {jobs ? <button onClick={() => patchNow(i, { ...item, open: item.open === false }, item.open === false ? 'Job reopened and published' : 'Job closed and published')}>{item.open === false ? 'Reopen' : 'Close job'}</button> : <>
-                  <button aria-label="Move up" disabled={!i} onClick={() => move(i, -1)}>↑</button>
-                  <button aria-label="Move down" disabled={i === value.length - 1} onClick={() => move(i, 1)}>↓</button>
-                  <button onClick={() => patchNow(i, { ...item, hidden: !item.hidden }, item.hidden ? 'Shown on website' : 'Hidden from website')}>{item.hidden ? 'Show' : 'Hide'}</button>
-                </>}
-              </div>
-              {i === open && <>
-                <Field value={item} set={n => patch(i, n)} />
-                <button onClick={() => insert(i + 1, fresh(item))}>Duplicate</button>
-                <button className="danger" disabled={value.length < 2} onClick={() => { apply(value.filter((_, j) => j !== i), 'Removed from website'); setOpen(-1) }}>Delete</button>
-              </>}
+              <button className="title" onClick={() => setOpen(i)}>{titleOf(item, i)}
+                <small className={(jobs ? hiddenReason(item) : item.hidden) ? 'off' : 'live'}>{jobs ? (hiddenReason(item) ? `Not on website: ${hiddenReason(item)}` : 'Live') : item.hidden ? 'Hidden' : 'Shown on website'}</small>
+              </button>
+              {!jobs && <div>
+                <button aria-label="Move up" disabled={!i} onClick={() => move(i, -1)}>↑</button>
+                <button aria-label="Move down" disabled={i === value.length - 1} onClick={() => move(i, 1)}>↓</button>
+                <button onClick={() => patchNow(i, { ...item, hidden: !item.hidden }, item.hidden ? 'Shown on website' : 'Hidden from website')}>{item.hidden ? 'Show' : 'Hide'}</button>
+              </div>}
             </div>
           ))}
-          {records && <button className="add" onClick={add}>{jobs ? '+ Add job post' : '+ Add new block'}</button>}
-        </div>
-        <aside className="preview">
+          <button className="add" onClick={add}>{jobs ? '+ Add job post' : '+ Add new block'}</button>
+        </div>}
+        <section className="grow">
+          {!records && <Field value={value} set={change} />}
+          {records && !current && <p>Choose an item from the list.</p>}
+          {current && <div key={open} className={jobs ? 'jobform' : ''}>
+            <Field value={current} set={n => patch(open, n)} />
+            <div className="actions">
+              <button className="orange" onClick={save}>Save and publish</button>
+              {jobs && <button onClick={() => patchNow(open, { ...current, open: current.open === false }, current.open === false ? 'Job reopened and published' : 'Job closed and published')}>{current.open === false ? 'Reopen' : 'Close job'}</button>}
+              <button onClick={() => insert(open + 1, fresh(current))}>Duplicate</button>
+              <button className="danger" disabled={value.length < 2} onClick={() => { apply(value.filter((_, j) => j !== open), 'Removed from website'); setOpen(-1) }}>Delete</button>
+            </div>
+          </div>}
+        </section>
+        {!jobs && <aside className="preview">
           <button onClick={() => setPhone(!phone)}>{phone ? 'Desktop view' : 'Phone view'}</button>
           <div style={{ maxWidth: phone ? 260 : '100%' }}>
             <small>Simple preview{current?.hidden ? ' (this block is hidden)' : ''}</small>
-            {(records ? value.filter(x => !x.hidden) : [value]).map((item, i) => (
+            {(records ? (current ? [current] : []) : [value]).map((item, i) => (
               <article key={i}>{Object.entries(item).filter(([k, v]) => k !== 'id' && typeof v === 'string' && v).slice(0, 3).map(([k, v]) => <p key={k}>{v}</p>)}</article>
             ))}
           </div>
-        </aside>
+        </aside>}
       </div>
     </section>
   )
@@ -133,7 +144,7 @@ function Leads() {
   const done = list.filter(l => l.done).length
   return (
     <>
-      <div className="stats">{[['Total', list.length], ['New', list.length - done], ['Done', done]].map(([k, n]) => <div key={k}><strong>{n}</strong>{k}</div>)}</div>
+      <div className="stats">{[['Total', list.length], ['New', list.length - done], ['Done', done], ['Job applications', list.filter(l => l.type === 'Job application').length]].map(([k, n]) => <div key={k}><strong>{n}</strong>{k}</div>)}</div>
       <div>{['All', 'Book a call', 'Get in touch', 'Job application'].map(t => <button key={t} className={t === type ? 'chip on' : 'chip'} onClick={() => setType(t)}>{t}</button>)}</div>
       <div className="cols">
         <div className="list">
@@ -144,6 +155,10 @@ function Leads() {
           {!cur ? <p>No enquiries here yet.</p> : <div key={cur.id}>
             <h2>{cur.fields.name}</h2><small>{cur.type} · {new Date(cur.date).toLocaleString()}</small>
             {Object.entries(cur.fields).map(([k, v]) => v && <p key={k}><b>{k.replaceAll('_', ' ')}:</b> {v}</p>)}
+            {cur.resume && <div className="resume">
+              <span><b>{cur.resume.name}</b><br />{Math.ceil(cur.resume.size / 1024)} KB · uploaded by applicant</span>
+              <a href={`/api/admin/leads/${cur.id}/resume`} download>Download resume</a>
+            </div>}
             <label>Private note (saves when you click outside)<textarea rows="3" defaultValue={cur.note} onBlur={e => api('admin/leads/' + cur.id, 'PATCH', { note: e.target.value }).then(load)} /></label>
             <button className="orange" onClick={() => api('admin/leads/' + cur.id, 'PATCH', { done: !cur.done }).then(load)}>{cur.done ? 'Reopen' : 'Mark done'}</button>
             {cur.fields.email && <a className="chip" href={'mailto:' + encodeURI(cur.fields.email)}>Reply by email</a>}
@@ -279,7 +294,7 @@ export default function Admin() {
     <div className="adm login">
       <aside>
         <span className="portal-tag">ADMIN PORTAL</span>
-        <div><span className="line" /><p>Welcome to</p><h1>Shree Gajanan Technologies Pvt Ltd</h1></div>
+        <div><span className="line" /><p>Welcome to</p><h1><span style={{ color: '#ff3b47' }}>Shree Gajanan</span> Technologies Pvt Ltd</h1></div>
         <div className="foot"><span>Enquiries</span><span>Careers</span><span>Website pages</span><span>Admins</span></div>
       </aside>
       <div className="side">
@@ -296,7 +311,7 @@ export default function Admin() {
   return (
     <div className="adm shell">
       <nav>
-        <b>SGT Admin</b>
+        <b className="company"><span>Shree Gajanan</span><br />Technologies Pvt Ltd</b>
         {['Enquiries', 'Careers', 'Pages', 'Admins', 'My profile'].map(t => <button key={t} className={t === tab ? 'active' : ''} onClick={() => open(t)}>{t}</button>)}
         <button onClick={website}>View website</button>
       </nav>

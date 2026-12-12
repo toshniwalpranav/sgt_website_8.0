@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import '@fontsource/chakra-petch/latin-700.css'
 import logo from './assets/logo.jpg?inline'
 import { COMPANY, STEPS, SERVICES, WHY, INDUSTRIES, FAQS, ROTATING, JOBS, JOB_DEPARTMENTS, JOB_TYPES, JOB_MODES, PERKS, HIRING_STEPS, GALLERY, GALLERY_CATS, SETTINGS, TECH_GROUPS, TECH_PRESETS } from './data'
+import { isoDate, hiddenReason } from './dates'
 
 // Paste your Formspree form ID here (from https://formspree.io/f/XXXXXXX)
 
@@ -295,8 +296,8 @@ function Splash({ onDone }) {
   return (
     <div className={`splash ${leaving ? 'leave' : ''}`} aria-hidden="true">
       <div className="splash-inner">
-        <img src={logo} alt="Shree Gajanan Technologies logo" />
-        <div className="splash-name"><b>Shree Gajanan</b> Technologies</div>
+        <img src={logo} alt="Shree Gajanan Technologies Pvt Ltd logo" />
+        <div className="splash-name"><b>Shree Gajanan</b> Technologies Pvt Ltd</div>
         <div className="splash-bar"><i /></div>
       </div>
     </div>
@@ -330,7 +331,7 @@ function Header({ theme, toggleTheme, active }) {
     <header className={`header ${scrolled ? 'scrolled' : ''}`}>
       <div className="wrap nav">
         <a href="#top" className="logo" onClick={e => { e.preventDefault(); setOpen(false); openPage('home') }}>
-          <img src={logo} alt="Shree Gajanan Technologies logo" />
+          <img src={logo} alt="Shree Gajanan Technologies Pvt Ltd logo" />
           <span><b>Shree Gajanan</b> Technologies Pvt Ltd</span>
         </a>
         <nav className={`links ${open ? 'open' : ''}`} aria-label="Main">
@@ -996,9 +997,9 @@ function Contact({ service, setService, prefill, clearPrefill }) {
 const GENERAL = 'General application (no specific role)'
 
 // A job is shown only if it is open and its closing date (if any) has not passed.
-const isLive = j => j.open !== false && (!j.closes || new Date(`${j.closes}T23:59:59`) >= new Date())
+const isLive = j => !hiddenReason(j)
 // built when a page draws (not when the file loads), so jobs saved from the admin always show
-const liveJobs = () => JOBS.filter(isLive).sort((a, b) => String(b.posted || '').localeCompare(String(a.posted || '')))
+const liveJobs = () => JOBS.filter(isLive).map(j => ({ ...j, posted: isoDate(j.posted) || new Date().toISOString().slice(0, 10), closes: isoDate(j.closes) })).sort((a, b) => String(b.posted || '').localeCompare(String(a.posted || '')))
 
 const daysSince = iso => Math.floor((Date.now() - new Date(`${iso}T00:00:00`).getTime()) / 86400000)
 const isNew = j => daysSince(j.posted) <= 14
@@ -1064,24 +1065,29 @@ function CareerApply({ role, setRole }) {
   const value = roles.includes(role) ? role : GENERAL
   const set = k => e => setF({ ...f, [k]: e.target.value })
 
+  const [file, setFile] = useState(null)
+
   const submit = async e => {
     e.preventDefault()
     const er = {}
+    if (file && (!/\.(pdf|docx?)$/i.test(file.name) || file.size > 2 * 1024 * 1024)) er.file = 'Please choose a PDF or Word file up to 2 MB.'
     if (f.name.trim().length < 2) er.name = 'Please enter your name.'
     if (!/^\S+@\S+\.\S+$/.test(f.email)) er.email = 'Please enter a valid email address.'
     if (f.phone && f.phone.replace(/\D/g, '').length < 7) er.phone = 'Please enter a valid phone number or leave it empty.'
-    if (!/^https?:\/\/\S+\.\S+/i.test(f.link.trim())) er.link = 'Please add a link that starts with https:// (resume, portfolio or LinkedIn).'
+    if (f.link.trim() ? !/^https?:\/\/\S+\.\S+/i.test(f.link.trim()) : !file) er.link = 'Upload your resume, or add a link that starts with https://.'
     setErrors(er)
     if (Object.keys(er).length) return
     if (f._gotcha) { setState('ok'); return } // bots
     setState('sending')
+    const data = file && await new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result.split(',')[1]); r.onerror = () => res(''); r.readAsDataURL(file) })
     const ok = await sendToServer({
+      resume: file ? { name: file.name, data } : undefined,
       name: f.name, email: f.email, phone: f.phone, role: value,
       resume_or_portfolio_link: f.link, message: f.message,
       _subject: `Job application: ${value}`,
     })
     setState(ok ? 'ok' : 'error')
-    if (ok) setF(EMPTY_APP)
+    if (ok) { setF(EMPTY_APP); setFile(null) }
   }
 
   if (state === 'ok') {
@@ -1129,6 +1135,11 @@ function CareerApply({ role, setRole }) {
         </div>
       </div>
       <small className="count" style={{ marginLeft: 0 }}>Use a Google Drive, Dropbox or LinkedIn link. Make sure anyone with the link can view it.</small>
+      <div className="field">
+        <label htmlFor="afile">Or upload your resume (PDF or Word, up to 2 MB)</label>
+        <input id="afile" type="file" accept=".pdf,.doc,.docx" onChange={e => setFile(e.target.files[0] || null)} aria-invalid={!!errors.file} />
+        {errors.file && <small className="err">{errors.file}</small>}
+      </div>
       <div className="field">
         <label htmlFor="amsg">Why this role? (optional)</label>
         <textarea id="amsg" value={f.message} onChange={set('message')} maxLength={1000} />

@@ -34,11 +34,28 @@ async function save({ data, version }) {
   const rows = await sql`update store set data = ${JSON.stringify(data)}, version = version + 1 where id = 1 and version = ${version} returning id`
   if (!rows.length) throw new Error('conflict')
 }
+// Resumes are kept apart from the main data so the website stays fast
+const resumeFile = id => here(`./resumes/${id}.json`)
+const table = () => sql`create table if not exists resumes (id text primary key, data text not null)`
+async function putResume(id, data) {
+  if (sql) { await table(); return sql`insert into resumes values (${id}, ${data})` }
+  fs.mkdirSync(here('./resumes'), { recursive: true }); fs.writeFileSync(resumeFile(id), JSON.stringify(data))
+}
+async function getResume(id) {
+  if (sql) { await table(); return (await sql`select data from resumes where id = ${id}`)[0]?.data }
+  return fs.existsSync(resumeFile(id)) ? JSON.parse(fs.readFileSync(resumeFile(id))) : null
+}
+async function dropResume(id) {
+  if (sql) { await table(); return sql`delete from resumes where id = ${id}` }
+  fs.rmSync(resumeFile(id), { force: true })
+}
+const TYPES = { pdf: ['25504446', 'application/pdf'], doc: ['d0cf11e0', 'application/msword'], docx: ['504b0304', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'] }
 const hash = (pw, salt = crypto.randomBytes(16).toString('hex')) => `${salt}:${crypto.scryptSync(pw, salt, 64).toString('hex')}`
 const check = (pw, h) => crypto.timingSafeEqual(Buffer.from(hash(pw, h.split(':')[0])), Buffer.from(h))
 const text = (v, n = 3000) => String(v ?? '').slice(0, n)
 
 const app = express()
+app.use('/api/leads', express.json({ limit: '3mb' })) // room for a 2 MB resume
 app.use(express.json({ limit: '1mb' }))
 app.set('trust proxy', 1)
 app.set('etag', false)
@@ -68,11 +85,19 @@ const pub = a => ({ login: a.login, name: a.name, photo: a.photo })
 const bad = (res, error) => res.status(400).json({ error })
 
 app.get('/api/content', (req, res) => { res.removeHeader('ETag'); res.json(req.db.content) })
-app.post('/api/leads', limit('lead', 10), (req, res) => {
-  const { _subject, ...rest } = req.body
+app.post('/api/leads', limit('lead', 10), async (req, res) => {
+  const { _subject, resume, ...rest } = req.body
   const fields = Object.fromEntries(Object.entries(rest).slice(0, 10).map(([k, v]) => [text(k, 40), text(v)]))
   const type = /^Call/.test(_subject) ? 'Book a call' : /^Job/.test(_subject) ? 'Job application' : 'Get in touch'
-  req.db.leads.unshift({ id: crypto.randomUUID(), type, date: new Date().toISOString(), done: false, fields })
+  const lead = { id: crypto.randomUUID(), type, date: new Date().toISOString(), done: false, fields }
+  if (resume) {
+    const name = text(resume.name, 100), t = TYPES[name.split('.').pop().toLowerCase()]
+    const file = Buffer.from(String(resume.data || ''), 'base64')
+    if (!t || file.length > 2 * 1024 * 1024 || file.subarray(0, 4).toString('hex') !== t[0]) return bad(res, 'Upload a PDF or Word file up to 2 MB.')
+    try { await putResume(lead.id, file.toString('base64')) } catch (e) { console.error(e); return res.status(500).json({ error: 'Could not save the resume.' }) }
+    lead.resume = { name, size: file.length }
+  }
+  req.db.leads.unshift(lead)
   done(req, res, { ok: true })
 })
 app.post('/api/login', limit('login', 10), (req, res) => {
@@ -121,7 +146,16 @@ app.patch('/api/admin/leads/:id', (req, res) => {
   if (l && 'note' in req.body) l.note = text(req.body.note)
   done(req, res, {})
 })
-app.delete('/api/admin/leads/:id', (req, res) => { req.db.leads = req.db.leads.filter(l => l.id !== req.params.id); done(req, res, {}) })
+app.get('/api/admin/leads/:id/resume', async (req, res) => {
+  const l = req.db.leads.find(x => x.id === req.params.id)
+  try {
+    const data = l?.resume && await getResume(l.id)
+    if (!data) return res.status(404).json({ error: 'No resume found.' })
+    res.attachment(l.resume.name)
+    res.type(TYPES[l.resume.name.split('.').pop().toLowerCase()][1]).send(Buffer.from(data, 'base64'))
+  } catch (e) { console.error(e); res.status(500).json({ error: 'Could not read the resume.' }) }
+})
+app.delete('/api/admin/leads/:id', async (req, res) => { await dropResume(req.params.id).catch(console.error); req.db.leads = req.db.leads.filter(l => l.id !== req.params.id); done(req, res, {}) })
 app.put('/api/admin/content/:key', (req, res) => {
   if (!/^[A-Z_]+$/.test(req.params.key) || req.body.value === undefined) return bad(res, 'Invalid content.')
   req.db.content[req.params.key] = req.body.value; done(req, res, {})

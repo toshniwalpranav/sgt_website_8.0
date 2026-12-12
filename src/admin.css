@@ -58,3 +58,16 @@
 .adm section{background:#fff}.adm .ad-panel form{gap:4px}.adm .ad-panel label{margin:2px 0}.adm .ad-panel .ad-row{padding:0}.adm .ad-panel .avatar{flex:none}
 
 .adm .ad-cred{border-left:4px solid #16a34a;background:#f0fdf4}.adm .ad-cred p{word-break:break-all}
+
+/* redesign: red and white brand */
+.adm.shell>nav{background:#14161c}.adm .company{font-size:19px;line-height:1.4;margin-bottom:16px}.adm .company span{color:#ff3b47}
+.adm.shell>nav button.active{background:#e11d2a;color:#fff}
+.adm button.orange,.adm button.navy,.adm button.primary{background:#c4121f;border-color:#c4121f;color:#fff;font-weight:700}
+.adm button.chip.on{background:#14161c;border-color:#14161c;color:#fff}
+.adm .avatar{background:#fde2e4;color:#c4121f}.adm.login .line{background:#e11d2a}.adm .ad-panel{border-top-color:#e11d2a}
+.adm .block.on{border:2px solid #e11d2a}.adm .block .title{display:block;width:100%;text-align:left;border:0;font-weight:700}
+.adm .block small{display:block;font-weight:600}.adm small.live{color:#166534}.adm small.off{color:#c4121f}
+.adm .jobform{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 14px}
+.adm .jobform .actions{grid-column:1/-1}.adm .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.adm .resume{display:flex;flex-wrap:wrap;align-items:center;gap:12px;justify-content:space-between;padding:14px;margin:12px 0;border:1px dashed #e11d2a;border-radius:12px;background:#fff5f5}
+.adm .resume a{padding:11px 18px;border-radius:8px;background:#c4121f;color:#fff;font-weight:700;text-decoration:none}
