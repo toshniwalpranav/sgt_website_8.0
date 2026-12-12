@@ -39,6 +39,44 @@ function Field({ value, set }) {
   ))
 }
 
+// Job form with a fixed field order (the database does not keep the order of fields)
+function JobForm({ job, set }) {
+  const up = k => e => set({ ...job, [k]: e.target.value })
+  const input = (k, label, hint) => <label>{label}<input value={job[k] ?? ''} placeholder={hint} onChange={up(k)} /></label>
+  const pick = (k, label, options) => <label>{label}
+    <select value={job[k] ?? ''} onChange={up(k)}>
+      {!options.includes(job[k]) && <option value={job[k] ?? ''}>{job[k] || 'Select'}</option>}
+      {options.map(o => <option key={o}>{o}</option>)}
+    </select></label>
+  const date = (k, label) => <label>{label}<input type="date" value={isoDate(job[k])} onChange={up(k)} /></label>
+  const lines = (k, label) => <label>{label}<textarea rows="5" value={(job[k] || []).join('\n')} onChange={e => set({ ...job, [k]: e.target.value.split('\n') })} /></label>
+  const group = (title, children, wide) => <fieldset><legend>{title}</legend><div className={wide ? 'one' : 'three'}>{children}</div></fieldset>
+  return <div className="jobform">
+    {group('Job basics', <>
+      {input('title', 'Job title', 'For example React Developer')}
+      {pick('dept', 'Department', data.JOB_DEPARTMENTS.slice(1))}
+      {pick('type', 'Job type', data.JOB_TYPES.slice(1))}
+      {pick('mode', 'Work mode', data.JOB_MODES.slice(1))}
+      {input('location', 'Location', 'For example Pune')}
+      {input('experience', 'Experience', 'For example 2 to 4 years')}
+    </>)}
+    {group('Dates and status', <>
+      {date('posted', 'Posted on')}
+      {date('closes', 'Last date to apply (optional)')}
+      <label className="check"><input type="checkbox" checked={job.open !== false} onChange={e => set({ ...job, open: e.target.checked })} /> Open for applications</label>
+    </>)}
+    {group('Description', <>
+      <label>Short summary (shown on the job card)<textarea rows="2" value={job.summary ?? ''} onChange={up('summary')} /></label>
+      <label>About the role<textarea rows="4" value={job.about ?? ''} onChange={up('about')} /></label>
+    </>, true)}
+    {group('Requirements (one point per line)', <>
+      {lines('does', 'Work to do')}
+      {lines('needs', 'Skills needed')}
+      {lines('nice', 'Good to have')}
+    </>, true)}
+  </div>
+}
+
 function Editor({ id }) {
   const [value, setValue] = useState(() => load0(id))
   const [history, setHistory] = useState([])
@@ -108,8 +146,8 @@ function Editor({ id }) {
         <section className="grow">
           {!records && <Field value={value} set={change} />}
           {records && !current && <p>Choose an item from the list.</p>}
-          {current && <div key={open} className={jobs ? 'jobform' : ''}>
-            <Field value={current} set={n => patch(open, n)} />
+          {current && <div key={open}>
+            {jobs ? <JobForm job={current} set={n => patch(open, n)} /> : <Field value={current} set={n => patch(open, n)} />}
             <div className="actions">
               <button className="orange" onClick={save}>Save and publish</button>
               {jobs && <button onClick={() => patchNow(open, { ...current, open: current.open === false }, current.open === false ? 'Job reopened and published' : 'Job closed and published')}>{current.open === false ? 'Reopen' : 'Close job'}</button>}

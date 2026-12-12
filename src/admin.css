@@ -67,7 +67,14 @@
 .adm .avatar{background:#fde2e4;color:#c4121f}.adm.login .line{background:#e11d2a}.adm .ad-panel{border-top-color:#e11d2a}
 .adm .block.on{border:2px solid #e11d2a}.adm .block .title{display:block;width:100%;text-align:left;border:0;font-weight:700}
 .adm .block small{display:block;font-weight:600}.adm small.live{color:#166534}.adm small.off{color:#c4121f}
-.adm .jobform{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 14px}
-.adm .jobform .actions{grid-column:1/-1}.adm .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.adm .jobform fieldset{border:1px solid #e3e6ec;border-radius:12px;padding:8px 16px 12px;margin:0 0 14px;min-width:0}
+.adm .jobform legend{font-weight:700;font-size:16px;padding:0 6px;color:#c4121f}
+.adm .jobform label{font-weight:600;font-size:14px}.adm .jobform input,.adm .jobform textarea,.adm .jobform select{font-weight:400}
+.adm .jobform .three{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 14px;align-items:end}
+.adm .jobform select{display:block;width:100%;box-sizing:border-box;margin:4px 0;padding:8px;border:1px solid #ccc;border-radius:6px;font:inherit;font-weight:400;background:#fff;color:inherit}
+.adm .jobform input:not([type=checkbox]),.adm .jobform select{height:42px}.adm .jobform textarea{resize:vertical;line-height:1.5}
+.adm .jobform .check{display:flex;align-items:center;gap:8px;height:42px}
+.adm .jobform .actions{margin:0}
+.adm .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .adm .resume{display:flex;flex-wrap:wrap;align-items:center;gap:12px;justify-content:space-between;padding:14px;margin:12px 0;border:1px dashed #e11d2a;border-radius:12px;background:#fff5f5}
 .adm .resume a{padding:11px 18px;border-radius:8px;background:#c4121f;color:#fff;font-weight:700;text-decoration:none}
