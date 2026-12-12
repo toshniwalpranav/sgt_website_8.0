@@ -1163,7 +1163,8 @@ function Careers({ role, setRole }) {
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(null)
 
-  const depts = JOB_DEPARTMENTS.filter(d => d === 'All' || LIVE_JOBS.some(j => j.dept === d))
+  // filters are built from the live jobs: listed departments first, then any other department typed in the admin
+  const depts = ['All', ...JOB_DEPARTMENTS.slice(1).filter(d => LIVE_JOBS.some(j => j.dept === d)), ...[...new Set(LIVE_JOBS.map(j => j.dept).filter(d => d && !JOB_DEPARTMENTS.includes(d)))]]
   const count = d => (d === 'All' ? LIVE_JOBS.length : LIVE_JOBS.filter(j => j.dept === d).length)
   const query = q.trim().toLowerCase()
   const list = LIVE_JOBS.filter(j =>

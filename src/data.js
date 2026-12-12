@@ -105,7 +105,7 @@ export const FAQS = [
    - To hide a job without deleting it, set  open: false
    NOTE: the jobs below are SAMPLE jobs. Replace them with your real openings.
 */
-export const JOB_DEPARTMENTS = ['All', 'Engineering', 'Design', 'Marketing', 'Operations']
+export const JOB_DEPARTMENTS = ['All', 'Engineering', 'Design', 'Marketing', 'Operations', 'QA & Testing', 'Sales & Business Development', 'HR & Administration']
 export const JOB_TYPES = ['All types', 'Full-time', 'Part-time', 'Internship', 'Contract']
 export const JOB_MODES = ['Any location', 'On-site', 'Hybrid', 'Remote']
 
@@ -159,6 +159,36 @@ export const JOBS = [
     does: ['Build pages and components with guidance', 'Test websites and report bugs', 'Learn Git, code review and client workflows'],
     needs: ['Basic HTML, CSS and JavaScript', 'A small project or GitHub profile to show', 'Eager to learn and take feedback'],
     nice: ['Some React experience'],
+  },
+  {
+    id: 'qa-engineer', open: true, title: 'QA Engineer (Manual and Automation)', dept: 'QA & Testing',
+    type: 'Full-time', mode: 'Hybrid', location: 'Pune', experience: '1 to 3 years',
+    posted: '2026-12-10', closes: '2027-02-28',
+    summary: 'Test websites and apps, write clear bug reports and help us release with confidence.',
+    about: 'You will test client projects before they go live, from first build to final release. You will work closely with developers and designers so problems are found early and fixed fast.',
+    does: ['Write test cases and run manual and functional tests', 'Report bugs with clear steps, screenshots and priority', 'Run regression tests before every release', 'Check websites on different browsers and mobile devices'],
+    needs: ['1+ years of experience in manual software testing', 'Good understanding of the testing life cycle and bug tracking', 'Careful, curious and good with details', 'Clear written English'],
+    nice: ['Automation with Selenium, Cypress or Playwright', 'API testing with Postman', 'Basic SQL knowledge'],
+  },
+  {
+    id: 'sales-bd', open: true, title: 'Business Development Executive', dept: 'Sales & Business Development',
+    type: 'Full-time', mode: 'Hybrid', location: 'Pune', experience: '1 to 3 years',
+    posted: '2026-12-10', closes: '2027-02-28',
+    summary: 'Find new clients, understand their needs and help turn conversations into projects.',
+    about: 'You will be the first point of contact for businesses that want websites, apps and digital services. You will work with our team to prepare proposals and keep clients informed from the first call to the signed agreement.',
+    does: ['Find and reach out to new leads in India, the US and Europe', 'Run discovery calls and understand client requirements', 'Prepare proposals and quotes with the technical team', 'Keep leads and follow-ups updated in the CRM'],
+    needs: ['1+ years of experience in sales, lead generation or business development', 'Very good spoken and written English', 'Confident in calls, emails and LinkedIn outreach', 'Well organized with follow-ups'],
+    nice: ['Experience selling IT or digital services', 'Experience with a CRM tool', 'Willingness to work some US or Europe overlap hours'],
+  },
+  {
+    id: 'hr-admin', open: true, title: 'HR and Administration Executive', dept: 'HR & Administration',
+    type: 'Full-time', mode: 'On-site', location: 'Pune', experience: '0 to 2 years',
+    posted: '2026-12-10', closes: '2027-02-28',
+    summary: 'Hire great people, support our team and keep daily office work running smoothly.',
+    about: 'You will look after hiring, onboarding and day-to-day team needs. You will be the friendly point of contact for candidates and employees, and keep records and office work in order.',
+    does: ['Post jobs, screen applications and schedule interviews', 'Handle onboarding, joining forms and employee records', 'Manage attendance, leave and basic payroll inputs', 'Take care of office administration and vendor coordination'],
+    needs: ['Very good communication skills in English', 'Good skills in Excel or Google Sheets', 'Organized, discreet and careful with details'],
+    nice: ['Experience in recruitment or an HR role', 'Basic knowledge of labour and HR policies'],
   },
 ]
 
