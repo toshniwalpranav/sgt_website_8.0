@@ -169,3 +169,16 @@
 .adm.small.shell>nav button.bc{display:grid;place-items:center;padding:7px;border-radius:16px}
 @media(prefers-reduced-motion:reduce){.adm nav *,.adm nav *::before,.adm nav *::after{animation:none!important;transition:none!important}}
 .adm.shell>nav button.bc,.adm nav .bc-glance{flex:none}
+
+/* free websites */
+.adm .fw-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:10px 0}
+.adm .fw-stats button{margin:0;text-align:left;padding:12px;border-radius:12px}
+.adm .fw-stats button[aria-pressed=true]{border:2px solid #14213d;background:#fdf6dc}
+.adm .fw-stats strong{display:block;font-size:26px}
+.adm .fw-tag{display:inline-block;font-size:12px;font-weight:600;border-radius:99px;padding:1px 9px;background:#d9f2e1;color:#14663a}
+.adm .fw-tag.off{background:#fde2e2;color:#9b1c1c}.adm .fw-tag.none{background:#eceef2;color:#4b5563}
+.adm .fw-address{background:#f4f5f7;border-radius:10px;padding:12px;margin:12px 0;overflow-wrap:anywhere}
+.adm .fw-confirm{background:#fde2e2;border-radius:10px;padding:12px;margin:10px 0}
+.adm .fw-details{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px 12px}
+.adm .fw-details dt{color:#5d6780}.adm .fw-details dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:520px){.adm .fw-details{grid-template-columns:1fr;gap:2px}.adm .fw-details dd{margin-bottom:8px}}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, Fragment } from 'react'
 import * as data from './data.js'
 import './admin.css'
 import { isoDate, hiddenReason } from './dates.js'
@@ -263,14 +263,14 @@ function Toolbar({ q, setQ, filters, range, setRange, count, onPdf, onCsv, extra
 }
 
 // records grouped under the day they arrived, newest first
-function DayList({ items, cur, setPick, line }) {
+function DayList({ items, cur, setPick, line, title }) {
   let last = ''
   return [...items].sort((a, b) => b.date.localeCompare(a.date)).map(l => {
     const day = dayText(l.date), head = day !== last
     last = day
     return <div key={l.id}>
       {head && <h3 className="day">{day}</h3>}
-      <button className={l.id === cur?.id ? 'block on' : 'block'} onClick={() => setPick(l.id)}><b>{l.fields.name || 'No name'}</b><br />{line(l)} · {timeText(l.date)}</button>
+      <button className={l.id === cur?.id ? 'block on' : 'block'} onClick={() => setPick(l.id)}><b>{title ? title(l) : l.fields.name || 'No name'}</b><br />{line(l)} · {timeText(l.date)}</button>
     </div>
   })
 }
@@ -404,11 +404,20 @@ const SITE_LABELS = { name: 'Full name', email: 'Email', phone: 'Contact number'
 function downloadCsv(list) {
   // a leading = + - @ would run as a formula in Excel, so such text is prefixed (phone numbers are left alone)
   const cell = v => { const s = String(v ?? ''); return `"${(/^[=+\-@]/.test(s) && !/^\+?[\d\s()-]+$/.test(s) ? "'" + s : s).replaceAll('"', '""')}"` }
-  const rows = [['Date', ...Object.values(SITE_LABELS), 'Status', 'Follow-up date', 'Note'], ...list.map(r => [new Date(r.date).toLocaleString(), ...Object.keys(SITE_LABELS).map(k => r.fields[k]), stageOf(r), r.followUp, r.note])]
+  const rows = [['Date', ...Object.values(SITE_LABELS), 'Website', 'Access', 'Status', 'Follow-up date', 'Note'], ...list.map(r => [new Date(r.date).toLocaleString(), ...Object.keys(SITE_LABELS).map(k => r.fields[k]), siteUrl(r), access(r), stageOf(r), r.followUp, r.note])]
   const url = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }))
   Object.assign(document.createElement('a'), { href: url, download: 'free-website-requests.csv' }).click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
+
+// older builder records kept the link inside the website details text
+const sitePath = r => r.site || r.fields.website_details?.match(/\/api\/s\/[a-zA-Z0-9-]+/)?.[0] || ''
+const siteUrl = r => sitePath(r) ? window.location.origin + sitePath(r) : ''
+const access = r => sitePath(r) ? (r.offline ? 'Offline' : 'Live') : r.sent ? 'Link sent' : 'Not sent'
+const VIEWS = { 'All requests': () => true, ...Object.fromEntries(['Not sent', 'Link sent', 'Live', 'Offline'].map(k => [k, r => access(r) === k])) }
+const uiUrl = r => `${window.location.origin}/ui/${r.code}`
+const Access = ({ r }) => <span className={`fw-tag ${access(r) === 'Live' ? '' : access(r) === 'Offline' ? 'off' : 'none'}`}>{access(r)}</span>
+const withSite = r => ({ ...r, fields: { ...r.fields, website: siteUrl(r) || 'None' } })
 
 function WebsiteRequests() {
   const [list, setList] = useState(null)
@@ -417,34 +426,79 @@ function WebsiteRequests() {
   const [pick, setPick] = useState('')
   const [range, setRange] = useState({ from: '', to: '' })
   const [stage, setStage] = useState('All')
+  const [view, setView] = useState('All requests')
+  const [asking, setAsking] = useState('')
+  const [note, setNote] = useState({ id: '', text: '' })
   const load = () => api('admin/website-requests').then(l => { setList(l); setError(''); window.dispatchEvent(new Event('sgt-counts')) }).catch(e => setError(e.message))
   useEffect(() => { load(); const t = setInterval(load, 15000); return () => clearInterval(t) }, [])
-  const act = (id, method, body) => api('admin/website-requests/' + id, method, body).then(load).catch(e => setError(e.message))
-  if (!list) return <p role="status">{error || 'Loading requests...'}</p>
-  const shown = newest(list.filter(r => inStage(r, stage) && inRange(r, range) && has(r.fields, q)))
+  const act = (path, method, body) => api('admin/website-requests/' + path, method, body).then(load).catch(e => setError(e.message))
+  if (!list) return <p role="status">{error || 'Loading websites...'}</p>
+  const shown = newest(list.filter(r => VIEWS[view](r) && inStage(r, stage) && inRange(r, range) && has({ ...r.fields, site: sitePath(r) }, q)))
   const cur = shown.find(r => r.id === pick) || shown[0]
+  const copy = link => Promise.resolve(navigator.clipboard?.writeText(link) ?? Promise.reject())
+    .then(() => setNote({ id: cur.id, text: 'Link copied.' }))
+    .catch(() => setNote({ id: cur.id, text: 'Select the address and copy it.' }))
+  const markSent = () => act(cur.id + '/link', 'PATCH', { sent: true })
+  const message = () => `Hello ${cur.fields.name}, please create your free website here: ${uiUrl(cur)}`
+  const byEmail = () => {
+    window.location.href = `mailto:${encodeURI(cur.fields.email)}?subject=${encodeURIComponent('Your free website link')}&body=${encodeURIComponent(message())}`
+    markSent()
+  }
+  const byWhatsApp = () => {
+    const digits = cur.fields.phone.replace(/\D/g, '')
+    window.open(`https://wa.me/${digits.length === 10 ? '91' + digits : digits}?text=${encodeURIComponent(message())}`, '_blank', 'noopener')
+    markSent()
+  }
   return (
     <>
       {error && <p className="danger" role="alert">{error}</p>}
+      <div className="fw-stats">
+        {Object.entries(VIEWS).map(([k, test]) => <button key={k} aria-pressed={view === k} onClick={() => setView(k)}>{k}<strong>{list.filter(test).length}</strong></button>)}
+      </div>
       <Toolbar q={q} setQ={setQ} range={range} setRange={setRange} count={shown.length}
         filters={<StageFilter items={list} value={stage} onChange={setStage} />}
-        onPdf={() => reportPdf('free-website-requests', 'Free website requests report', shown, range, () => 'Free website')}
+        onPdf={() => reportPdf('free-website-requests', 'Free websites report', shown.map(withSite), range, () => 'Free website')}
         onCsv={list.length ? () => downloadCsv(list) : null} />
       <div className="cols">
         <div className="list">
-          <DayList items={shown} cur={cur} setPick={setPick} line={r => stageLine(r, r.fields.business_name)} />
+          <DayList items={shown} cur={cur} setPick={setPick} title={r => r.fields.business_name} line={r => stageLine(r, <><Access r={r} /> {r.fields.name}</>)} />
         </div>
         <section className="grow">
-          {!cur ? <p>{list.length ? 'Nothing matches these filters or this search.' : 'No free website requests yet.'}</p> : <div key={cur.id}>
+          {!cur ? <p>{list.length ? 'Nothing matches these filters or this search.' : 'No free websites yet.'}</p> : <div key={cur.id}>
             <div className="head">
-              <div><h2>{cur.fields.name}</h2><small>received {dayText(cur.date)}, {timeText(cur.date)}</small></div>
+              <div><h2>{cur.fields.business_name} <Access r={cur} /></h2><small>created {dayText(cur.date)}, {timeText(cur.date)}</small></div>
               <Menu label="Actions">
-                <button onClick={() => onePdf('Free website request', cur, () => 'Free website').catch(() => setError('The PDF could not be made.'))}>Download this as PDF</button>
-                <a href={'mailto:' + encodeURI(cur.fields.email)}>Reply by email</a>
-                <button className="danger" onClick={() => confirm('Delete this request for good?') && act(cur.id, 'DELETE')}>Delete</button>
+                <button onClick={() => onePdf('Free website', withSite(cur), () => 'Free website').catch(() => setError('The PDF could not be made.'))}>Download this as PDF</button>
               </Menu>
             </div>
-            {Object.entries(SITE_LABELS).map(([k, label]) => <p key={k} style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}><b>{label}:</b> {cur.fields[k]}</p>)}
+            {!sitePath(cur) && <div className="fw-address">
+              <b>Private UI link</b>
+              {cur.code ? <>
+                <p><a href={uiUrl(cur)} target="_blank" rel="noopener">{uiUrl(cur)}</a></p>
+                <button onClick={() => copy(uiUrl(cur))}>Copy link</button>
+                <button onClick={byEmail}>Send by email</button>
+                <button onClick={byWhatsApp}>Send by WhatsApp</button>
+              </> : <p><button onClick={() => act(cur.id + '/link', 'PATCH', {})}>Create link</button></p>}
+              <p role="status">{note.id === cur.id ? note.text : ''}</p>
+            </div>}
+            {sitePath(cur) && <div className="fw-address">
+              <b>Website address</b>
+              <p>{siteUrl(cur)}</p>
+              <button disabled={cur.offline} onClick={() => window.open(siteUrl(cur), '_blank', 'noopener')}>Open website</button>
+              <button onClick={() => copy(siteUrl(cur))}>Copy link</button>
+              <button onClick={() => act(cur.id + '/access', 'PATCH', { offline: !cur.offline })}>{cur.offline ? 'Restore access' : 'Remove access'}</button>
+              <p role="status">{note.id === cur.id ? note.text : ''}{cur.offline ? ' Visitors now see “Website not found”.' : ''}</p>
+            </div>}
+            <dl className="fw-details">
+              {Object.entries(SITE_LABELS).map(([k, label]) => <Fragment key={k}><dt>{label}</dt><dd>{cur.fields[k]}</dd></Fragment>)}
+              {cur.template && <><dt>Template</dt><dd>{cur.template}</dd></>}
+            </dl>
+            <p><button onClick={() => { window.location.href = 'mailto:' + encodeURI(cur.fields.email) }}>Reply by email</button> <button className="danger" onClick={() => setAsking(cur.id)}>Delete permanently</button></p>
+            {asking === cur.id && <div className="fw-confirm" role="alert">
+              Delete the website and details of {cur.fields.business_name}? This cannot be undone.<br />
+              <button className="danger" onClick={() => { setAsking(''); act(cur.id, 'DELETE') }}>Delete</button>
+              <button onClick={() => setAsking('')}>Keep</button>
+            </div>}
             <Progress key={cur.id} item={cur} save={c => api('admin/website-requests/' + cur.id, 'PATCH', c).then(load)} onApplied={() => setStage('All')} />
           </div>}
         </section>

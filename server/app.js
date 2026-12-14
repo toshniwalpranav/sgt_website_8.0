@@ -1,3 +1,4 @@
+import { css, siteHtml } from '../public/builder/render.js'
 import express from 'express'
 import fs from 'node:fs'
 import crypto from 'node:crypto'
@@ -85,7 +86,25 @@ async function dropRequest(id) {
   if (sql) { await requestTable(); return sql`delete from website_requests where id = ${id}` }
   fs.rmSync(requestFile(id), { force: true })
 }
-const validId = id => /^[a-zA-Z0-9-]{10,60}$/.test(id)
+const validId = id => /^[a-zA-Z0-9-]{1,60}$/.test(id)
+
+// Websites made in the builder. Online: database. Local: one file per site.
+const siteFile = id => here(`./websites/${id}.html`)
+const siteTable = () => sql`create table if not exists websites (id text primary key, html text not null)`
+async function putSite(id, html) {
+  needDatabase()
+  if (sql) { await siteTable(); return sql`insert into websites values (${id}, ${html})` }
+  fs.mkdirSync(here('./websites'), { recursive: true }); fs.writeFileSync(siteFile(id), html, { flag: 'wx' }) // never overwrite
+}
+async function getSite(id) {
+  needDatabase()
+  if (sql) { await siteTable(); return (await sql`select html from websites where id = ${id}`)[0]?.html }
+  return fs.existsSync(siteFile(id)) ? fs.readFileSync(siteFile(id), 'utf8') : null
+}
+async function dropSite(id) {
+  if (sql) { await siteTable(); return sql`delete from websites where id = ${id}` }
+  fs.rmSync(siteFile(id), { force: true })
+}
 
 const TYPES = { pdf: ['25504446', 'application/pdf'], doc: ['d0cf11e0', 'application/msword'], docx: ['504b0304', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'] }
 const hash = (pw, salt = crypto.randomBytes(16).toString('hex')) => `${salt}:${crypto.scryptSync(pw, salt, 64).toString('hex')}`
@@ -94,6 +113,7 @@ const text = (v, n = 3000) => String(v ?? '').slice(0, n)
 
 const app = express()
 app.use('/api/leads', express.json({ limit: '3mb' })) // room for a 2 MB resume
+app.use('/api/ui', express.json({ limit: '4mb' })) // room for logo and photos
 app.use(express.json({ limit: '1mb' }))
 app.set('trust proxy', 1)
 app.set('etag', false)
@@ -108,16 +128,63 @@ const limit = (name, max) => (req, res, next) => {
 }
 // Registered before the shared data is loaded: saving a request does not depend on it.
 const REQUEST_FIELDS = { name: 100, email: 150, phone: 20, business_name: 150, address: 500, business_details: 2000, website_details: 3000 }
+const SITE_TYPES = ['business', 'shop', 'portfolio', 'restaurant', 'clinic', 'school']
+// private UI link code: 6 characters without look-alikes such as 0/o and 1/l
+const CODE = 'abcdefghjkmnpqrstuvwxyz23456789'
+const newCode = () => Array.from({ length: 6 }, () => CODE[crypto.randomInt(CODE.length)]).join('')
+const byCode = async code => (await listRequests()).find(r => r.code === code)
+
 app.post('/api/website-requests', limit('website', 10), async (req, res) => {
   const { id, fields } = req.body || {}
   const clean = Object.fromEntries(Object.entries(REQUEST_FIELDS).map(([k, n]) => [k, text(fields?.[k], n).trim()]))
-  if (!validId(String(id)) || Object.values(clean).some(v => !v) || !/^\S+@\S+\.\S+$/.test(clean.email) || !/^\+?\d{7,15}$/.test(clean.phone.replace(/[\s()-]/g, '')))
+  if (!validId(String(id)) || String(id).length < 10 || Object.values(clean).some(v => !v) || !/^\S+@\S+\.\S+$/.test(clean.email) || !/^\+?\d{7,15}$/.test(clean.phone.replace(/[\s()-]/g, '')))
     return res.status(400).json({ error: 'Please fill in every field correctly.' })
   try {
-    const old = await getRequest(id) // the same request sent again keeps its status and note
-    await putRequest({ done: false, note: '', ...old, id, date: old?.date || new Date().toISOString(), fields: clean })
+    const old = await getRequest(id) // the same request sent again keeps its status, note and link
+    await putRequest({ done: false, note: '', ...old, id, code: old?.code || newCode(), date: old?.date || new Date().toISOString(), fields: clean })
     res.json({ ok: true })
   } catch (e) { console.error(e); res.status(500).json({ error: 'We could not save it just now.' }) }
+})
+
+const badLink = 'This link is not valid.'
+app.get('/api/ui/:code', limit('ui', 60), async (req, res) => {
+  try {
+    const r = await byCode(req.params.code)
+    if (!r) return res.status(404).json({ error: badLink })
+    res.json({ name: r.fields.business_name, path: r.site || '' })
+  } catch (e) { console.error(e); res.status(500).json({ error: 'Please try again.' }) }
+})
+app.post('/api/ui/:code', limit('site', 10), async (req, res) => {
+  const { type, data } = req.body || {}
+  if (!SITE_TYPES.includes(type) || !Array.isArray(data?.photos)) return res.status(400).json({ error: 'Website data is not valid.' })
+  try {
+    const r = await byCode(req.params.code)
+    if (!r) return res.status(404).json({ error: badLink })
+    if (r.site) return res.status(409).json({ error: 'A website was already created with this link.' })
+    const base = text(data.name, 100).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'site'
+    // short name first; add -2, -3 ... only when it is already used
+    let id = base
+    for (let n = 2; await getSite(id); n++) id = `${base}-${n}`
+    const path = `/s/${id}`
+    const title = text(data.name, 100).replace(/[<>&]/g, '') || 'Website'
+    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;700&family=Sora:wght@700&display=swap"><style>*{box-sizing:border-box}body{margin:0}${css}</style></head><body>${siteHtml(data, type)}</body></html>`
+    await putSite(id, html)
+    try {
+      await putRequest({ ...r, site: path, template: type, offline: false })
+    } catch (e) { await dropSite(id); throw e } // never leave a site that the admin cannot see
+    res.json({ path })
+  } catch (e) { console.error(e); res.status(500).json({ error: 'We could not publish it just now.' }) }
+})
+// the private link shows the template editor
+app.get('/ui/:code', (req, res) => res.sendFile(here('../dist/builder/index.html')))
+app.get(['/s/:id', '/api/s/:id'], async (req, res) => { // /api/s/ keeps older links working
+  res.set('Cache-Control', 'no-store') // so Remove access works at once
+  try {
+    const r = (await listRequests()).find(r => r.site?.split('/').pop() === req.params.id)
+    const html = r && !r.offline && await getSite(req.params.id)
+    if (!html) return res.status(404).send('Website not found')
+    res.set('X-Content-Type-Options', 'nosniff').type('html').send(html)
+  } catch (e) { console.error(e); res.status(500).send('Could not open the website') }
 })
 
 app.use('/api', (req, res, next) => load().then(s => { req.store = s; req.db = s.data; next() })
@@ -212,9 +279,31 @@ app.patch('/api/admin/website-requests/:id', async (req, res) => {
     await putRequest(r); res.json({})
   } catch (e) { console.error(e); res.status(500).json({ error: 'Could not save. Please try again.' }) }
 })
+app.patch('/api/admin/website-requests/:id/access', async (req, res) => {
+  if (typeof req.body?.offline !== 'boolean') return bad(res, 'Invalid request.')
+  try {
+    const r = validId(req.params.id) && await getRequest(req.params.id)
+    if (!r) return res.status(404).json({ error: 'Request not found.' })
+    r.offline = req.body.offline
+    await putRequest(r); res.json({})
+  } catch (e) { console.error(e); res.status(500).json({ error: 'Could not save. Please try again.' }) }
+})
+app.patch('/api/admin/website-requests/:id/link', async (req, res) => {
+  try {
+    const r = validId(req.params.id) && await getRequest(req.params.id)
+    if (!r) return res.status(404).json({ error: 'Request not found.' })
+    r.code ||= newCode()
+    r.sent = !!req.body?.sent || !!r.sent
+    await putRequest(r); res.json({})
+  } catch (e) { console.error(e); res.status(500).json({ error: 'Could not save. Please try again.' }) }
+})
 app.delete('/api/admin/website-requests/:id', async (req, res) => {
   if (!validId(req.params.id)) return bad(res, 'Invalid request.')
-  try { await dropRequest(req.params.id); res.json({}) } catch (e) { console.error(e); res.status(500).json({ error: 'Could not delete. Please try again.' }) }
+  try {
+    const r = await getRequest(req.params.id)
+    if (r?.site) await dropSite(r.site.split('/').pop())
+    await dropRequest(req.params.id); res.json({})
+  } catch (e) { console.error(e); res.status(500).json({ error: 'Could not delete. Please try again.' }) }
 })
 
 app.get('/api/admin/leads', (req, res) => res.json(req.db.leads))
