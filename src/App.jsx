@@ -8,6 +8,7 @@ import { isoDate, hiddenReason } from './dates'
 
 const NAV = [
   ['book', 'Book a Call'],
+  ['website', 'Create Free Website'],
   ['gallery', 'Gallery'],
   ['careers', 'Careers'],
   ['faq', 'FAQ'],
@@ -90,7 +91,7 @@ function Reveal({ children, className = '', delay = 0 }) {
 }
 
 /* Tiny hash router: Careers and FAQ are their own pages (#/careers, #/faq), everything else is the home page */
-const PAGES = ['careers', 'faq', 'admin', 'book', 'gallery']
+const PAGES = ['careers', 'faq', 'admin', 'book', 'gallery', 'website']
 const pageFromHash = () => {
   const m = window.location.hash.match(/^#\/(\w+)/)
   return m && PAGES.includes(m[1]) ? m[1] : 'home'
@@ -337,7 +338,7 @@ function Header({ theme, toggleTheme, active }) {
         <nav className={`links ${open ? 'open' : ''}`} aria-label="Main">
           {NAV.map(([id, label]) => (id === 'admin' && COMPANY.adminUrl
             ? <a key={id} href={COMPANY.adminUrl} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>{label}</a>
-            : <a key={id} href={PAGES.includes(id) ? `#/${id}` : `#${id}`} className={active === id ? 'active' : ''} onClick={e => { e.preventDefault(); jump(id) }}>{label}</a>
+            : <a key={id} href={PAGES.includes(id) ? `#/${id}` : `#${id}`} className={active === id ? 'active' : ''} onClick={e => { e.preventDefault(); jump(id) }}>{id === 'website' && <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H8a2.5 2.5 0 1 1 0-5c3 0 4 5 4 5zM12 7h4a2.5 2.5 0 1 0 0-5c-3 0-4 5-4 5z" /></svg>}{label}</a>
           ))}
         </nav>
         <div className="nav-tools">
@@ -857,6 +858,101 @@ function BookCall() {
             {state === 'error' && (
               <div className="alert" role="alert">
                 Sorry, we couldn't send your request right now. Please email us at <a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a> with your preferred time.
+              </div>
+            )}
+          </form>
+        )}
+      </div>
+    </section>
+  )
+}
+
+/* ---------- create free website ---------- */
+const SITE_DRAFT = 'sgt-website-request'
+const SITE_FIELDS = [
+  // key, label, max length, input type, autocomplete
+  ['name', 'Full name', 100, 'text', 'name'],
+  ['email', 'Email address', 150, 'email', 'email'],
+  ['phone', 'Contact number', 20, 'tel', 'tel'],
+  ['business_name', 'Business name', 150, 'text', 'organization'],
+  ['address', 'Address', 500, 'area', 'street-address'],
+  ['business_details', 'Business details', 2000, 'area', 'off', 'What do you sell or do? Who are your customers?'],
+  ['website_details', 'About the website you want', 3000, 'area', 'off', 'Pages, features, colours, websites you like'],
+]
+const newId = () => crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`
+const readDraft = () => {
+  try { const d = JSON.parse(localStorage.getItem(SITE_DRAFT)); if (d?.id && d.fields) return d } catch {}
+  return { id: newId(), fields: {} }
+}
+
+function FreeWebsite() {
+  const [draft, setDraft] = useState(readDraft)
+  const [errors, setErrors] = useState({})
+  const [state, setState] = useState('idle') // idle | sending | ok | error
+  const [problem, setProblem] = useState('')
+  const f = draft.fields
+
+  // keep what is typed on this device until the server confirms it is saved
+  useEffect(() => {
+    if (state === 'ok' || !Object.values(f).some(Boolean)) return
+    try { localStorage.setItem(SITE_DRAFT, JSON.stringify(draft)) } catch {}
+  }, [draft, state])
+
+  const set = k => e => { const v = e.target.value; setDraft(d => ({ ...d, fields: { ...d.fields, [k]: v } })) }
+
+  const submit = async e => {
+    e.preventDefault()
+    const er = {}
+    SITE_FIELDS.forEach(([k, label]) => { if (!(f[k] || '').trim()) er[k] = `Please enter: ${label.toLowerCase()}.` })
+    if (!er.email && !/^\S+@\S+\.\S+$/.test(f.email.trim())) er.email = 'Please enter a valid email address.'
+    if (!er.phone && !/^\+?\d{7,15}$/.test(f.phone.replace(/[\s()-]/g, ''))) er.phone = 'Please enter a valid contact number.'
+    setErrors(er)
+    const first = Object.keys(er)[0]
+    if (first) return document.getElementById(`w-${first}`)?.focus()
+    setState('sending')
+    try {
+      const res = await fetch('/api/website-requests', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(draft) })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok || !json.ok) throw new Error(json.error || '')
+      try { localStorage.removeItem(SITE_DRAFT) } catch {}
+      setState('ok'); burstAtCenter()
+    } catch (x) {
+      setProblem(x.message); setState('error')
+    }
+  }
+
+  return (
+    <section id="website" className="alt">
+      <div className="wrap narrow">
+        <Reveal>
+          <SplitText text="Create Free Website" />
+          <p className="sub">Tell us about you and your business. We will contact you by email or phone.</p>
+        </Reveal>
+        {state === 'ok' ? (
+          <div className="thanks" role="status">
+            <div className="check">✓</div>
+            <h3>Request received</h3>
+            <p>Thank you, {f.name}. Your details are saved and our team will contact you.</p>
+            <button className="btn ghost" onClick={() => openPage('home')}>Back to home</button>
+          </div>
+        ) : (
+          <form className="book" onSubmit={submit} noValidate aria-label="Free website request">
+            <div className="site-grid">
+              {SITE_FIELDS.map(([k, label, max, type, auto, hint]) => {
+                const props = { id: `w-${k}`, value: f[k] || '', onChange: set(k), maxLength: max, autoComplete: auto, placeholder: hint, required: true, 'aria-invalid': !!errors[k] }
+                return (
+                  <div key={k} className={`field ${type === 'area' ? 'wide' : ''}`}>
+                    <label htmlFor={`w-${k}`}>{label}</label>
+                    {type === 'area' ? <textarea {...props} /> : <input type={type} {...props} />}
+                    {errors[k] && <small className="err">{errors[k]}</small>}
+                  </div>
+                )
+              })}
+            </div>
+            <button className="btn" type="submit" disabled={state === 'sending'}>{state === 'sending' ? 'Sending...' : 'Send my request'}</button>
+            {state === 'error' && (
+              <div className="alert" role="alert">
+                Your request was not sent. {problem} What you typed is still here, so please try again, or email us at <a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a>.
               </div>
             )}
           </form>
@@ -1520,6 +1616,7 @@ export default function App() {
       {page === 'faq' && <main className="subpage"><FAQ /></main>}
       {page === 'admin' && <main className="subpage"><Admin /></main>}
       {page === 'book' && <main className="subpage"><BookCall /></main>}
+      {page === 'website' && <main className="subpage"><FreeWebsite /></main>}
       {page === 'gallery' && <main className="subpage"><Gallery /></main>}
       {page === 'home' && (
         <main>

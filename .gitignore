@@ -2,3 +2,4 @@ node_modules
 dist
 server/db.json
 server/resumes/
+server/website-requests/

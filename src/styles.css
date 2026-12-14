@@ -838,3 +838,16 @@ footer::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://w
 @media(max-width:960px){.why-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.why-ind{grid-template-columns:1fr;padding:28px 24px}}
 @media(max-width:560px){#why{padding:60px 0}.why-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.why-card,.why-chip,.why-card::after{transition:none}}
+
+/* ===== create free website: nav button (red pill, gold border and gift) and form ===== */
+.links a[href="#/website"]:not(.btn){display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--accent);color:#fff;padding:7px 16px;border:2px solid var(--gold);border-radius:999px;font-weight:700;white-space:nowrap;transition:background .2s,transform .15s,box-shadow .2s}
+.links a[href="#/website"]:not(.btn):hover,.links a[href="#/website"]:not(.btn).active{background:var(--accent-d);color:#fff;transform:translateY(-1px);box-shadow:0 6px 16px color-mix(in srgb,var(--gold) 45%,transparent)}
+.links a[href="#/website"]:not(.btn)::after{display:none}
+.links a[href="#/website"] svg{width:16px;height:16px;fill:none;stroke:var(--gold);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.links a[href="#/book"]{white-space:nowrap}
+.site-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.site-grid .wide{grid-column:1/-1}
+@media(max-width:600px){.site-grid{grid-template-columns:1fr}}
+@media(max-width:960px){.links a[href="#/website"]:not(.btn){margin-top:10px;padding:11px 18px;border-bottom:2px solid var(--gold)}}
+@media(min-width:961px) and (max-width:1100px){.header .logo span{white-space:normal;font-size:.85rem;line-height:1.2;max-width:200px}}
+@media(min-width:961px) and (max-width:1280px){.header .links{gap:12px}.links a[href="#/book"]:not(.btn),.links a[href="#/website"]:not(.btn){padding-left:11px;padding-right:11px}}

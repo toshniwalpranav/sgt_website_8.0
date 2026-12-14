@@ -1,9 +1,9 @@
 export const COMPANY = {
   name: 'Shree Gajanan Technologies',
   legal: 'Shree Gajanan Technologies Private Limited',
-  email: 'shreegajanantechnologies@gmail.com',
+  email: 'contact@shreegajanantechnologies.com',
   phone: '+91 72768 67899',
-  founder: 'R Mantri',
+  founder: 'Radhika Mantri',
   whatsapp: '', // digits only with country code, e.g. '919876543210'. Empty = button scrolls to the contact form
   location: 'Pune, Maharashtra, India',
   adminUrl: '', // address of your admin site, e.g. 'https://admin.example.com'. Empty = shows a placeholder page

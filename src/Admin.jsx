@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import * as data from './data.js'
 import './admin.css'
 import { isoDate, hiddenReason } from './dates.js'
+import { downloadPdf } from './pdf.js'
 
 const api = async (url, method = 'GET', body) => {
   const r = await fetch('/api/' + url, { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) })
@@ -170,37 +171,281 @@ function Editor({ id }) {
   )
 }
 
-function Leads() {
-  const [list, setList] = useState([])
+/* ---------- date filter and PDF, shared by enquiries, applications and website requests ---------- */
+const dayKey = d => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}` }
+const dayText = d => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+const timeText = d => new Date(d).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })
+const inRange = (item, r) => (!r.from || dayKey(item.date) >= r.from) && (!r.to || dayKey(item.date) <= r.to)
+const rangeText = r => !r.from && !r.to ? 'All dates' : `${r.from ? dayText(r.from + 'T00:00') : 'Start'} to ${r.to ? dayText(r.to + 'T00:00') : 'today'}`
+function preset(name) {
+  const now = new Date(), to = dayKey(now)
+  if (name === 'Today') return { from: to, to }
+  if (name === 'Last 7 days') return { from: dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6)), to }
+  if (name === 'This month') return { from: dayKey(new Date(now.getFullYear(), now.getMonth(), 1)), to }
+  return { from: '', to: '' }
+}
+
+const contact = f => [f.email, f.phone].filter(Boolean).join('\n')
+const extra = (fields, skip) => Object.entries(fields).filter(([k, v]) => v && !skip.includes(k)).map(([k, v]) => `${SITE_LABELS[k] || k.replaceAll('_', ' ')}: ${v}`)
+// job applications keep Done / New; everything else uses the four stages
+const stageLabel = l => l.type === 'Job application' ? (l.done ? 'Done' : 'New') : stageOf(l)
+// all records in one table
+function reportPdf(name, title, list, range, typeOf) {
+  const rows = list.map(l => [`${dayText(l.date)}\n${timeText(l.date)}`, l.fields.name, contact(l.fields), typeOf(l),
+    [...extra(l.fields, ['name', 'email', 'phone', 'role']), l.resume && `Resume: ${l.resume.name}`, l.note && `Note: ${l.note}`].filter(Boolean).join('\n'), [stageLabel(l), l.followUp && `Follow up:\n${dayText(l.followUp + 'T00:00')}`].filter(Boolean).join('\n')])
+  const file = `${name}-${!range.from && !range.to ? 'all-dates' : `${range.from || 'start'}_to_${range.to || dayKey(new Date())}`}.pdf`
+  return downloadPdf(file, title, `${rangeText(range)}. ${list.length} record${list.length === 1 ? '' : 's'}.`, ['Date', 'Name', 'Contact', 'Type', 'Details', 'Status'], [140, 155, 215, 125, 340, 125], rows)
+}
+// one person, one field per row
+function onePdf(title, l, typeOf) {
+  const rows = [['Received', `${dayText(l.date)}, ${timeText(l.date)}`], ['Type', typeOf(l)],
+    ...Object.entries(l.fields).filter(([, v]) => v).map(([k, v]) => [SITE_LABELS[k] || k.replaceAll('_', ' '), v]),
+    ...(l.resume ? [['Resume file', l.resume.name]] : []), ['Status', stageLabel(l)], ...(l.followUp ? [['Follow-up date', dayText(l.followUp + 'T00:00')]] : []), ...(l.note ? [['Private note', l.note]] : [])]
+  const who = (l.fields.name || 'record').replace(/[^\p{L}\p{M}\p{N}]+/gu, '-')
+  return downloadPdf(`${who}-${dayKey(l.date)}.pdf`, title, l.fields.name || '', ['Field', 'Details'], [260, 840], rows)
+}
+
+const DATES = ['All dates', 'Today', 'Last 7 days', 'This month']
+
+// a small drop-down menu: closes after a choice or a click elsewhere
+function Menu({ label, children }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    const away = e => { if (ref.current && !ref.current.contains(e.target)) ref.current.open = false }
+    const esc = e => { if (e.key === 'Escape' && ref.current) ref.current.open = false }
+    document.addEventListener('click', away); document.addEventListener('keydown', esc)
+    return () => { document.removeEventListener('click', away); document.removeEventListener('keydown', esc) }
+  }, [])
+  return (
+    <details className="dd" ref={ref} onToggle={e => {
+      // open to the left by default; if that would run off the screen, open to the right instead
+      const m = e.currentTarget.querySelector('.menu')
+      m.style.left = m.style.right = ''
+      if (e.currentTarget.open && m.getBoundingClientRect().left < 8) { m.style.left = '0'; m.style.right = 'auto' }
+    }}>
+      <summary>{label} ▾</summary>
+      <div className="menu" onClick={() => { if (ref.current) ref.current.open = false }}>{children}</div>
+    </details>
+  )
+}
+
+// search, filters, date and downloads in one tidy row
+function Toolbar({ q, setQ, filters, range, setRange, count, onPdf, onCsv, extra }) {
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const [custom, setCustom] = useState(false)
+  const make = async () => {
+    setBusy(true); setFailed(false)
+    try { await onPdf() } catch (e) { console.error(e); setFailed(true) }
+    setBusy(false)
+  }
+  const preName = DATES.find(n => { const p = preset(n); return p.from === range.from && p.to === range.to })
+  const dateValue = custom || !preName ? 'Custom dates' : preName
+  return (
+    <div className="toolbar">
+      <input type="search" aria-label="Search" placeholder="Search" value={q} onChange={e => setQ(e.target.value)} />
+      {filters}
+      <select aria-label="Date" value={dateValue} onChange={e => { if (e.target.value === 'Custom dates') setCustom(true); else { setCustom(false); setRange(preset(e.target.value)) } }}>
+        {[...DATES, 'Custom dates'].map(n => <option key={n}>{n}</option>)}
+      </select>
+      {dateValue === 'Custom dates' && <>
+        <label>From <input type="date" value={range.from} max={range.to || undefined} onChange={e => setRange({ ...range, from: e.target.value })} /></label>
+        <label>To <input type="date" value={range.to} min={range.from || undefined} onChange={e => setRange({ ...range, to: e.target.value })} /></label>
+      </>}
+      <Menu label="Download">
+        <button disabled={!count || busy} onClick={make}>PDF (shown records, {count})</button>
+        {onCsv && <button onClick={onCsv}>CSV (all requests)</button>}
+      </Menu>
+      {extra}
+      {failed && <p className="danger" role="alert">The PDF could not be made. Please try again.</p>}
+    </div>
+  )
+}
+
+// records grouped under the day they arrived, newest first
+function DayList({ items, cur, setPick, line }) {
+  let last = ''
+  return [...items].sort((a, b) => b.date.localeCompare(a.date)).map(l => {
+    const day = dayText(l.date), head = day !== last
+    last = day
+    return <div key={l.id}>
+      {head && <h3 className="day">{day}</h3>}
+      <button className={l.id === cur?.id ? 'block on' : 'block'} onClick={() => setPick(l.id)}><b>{l.fields.name || 'No name'}</b><br />{line(l)} · {timeText(l.date)}</button>
+    </div>
+  })
+}
+
+/* ---------- progress and follow-up (enquiries and website requests) ---------- */
+const STAGES = ['New', 'Contacted', 'In progress', 'Completed']
+const FILTERS = ['All', ...STAGES, 'Follow-up due']
+const stageOf = r => r.status || (r.done ? 'Completed' : 'New') // older records only have "done"
+const isDue = r => stageOf(r) !== 'Completed' && !!r.followUp && r.followUp <= dayKey(Date.now())
+const inStage = (r, f) => f === 'All' || (f === 'Follow-up due' ? isDue(r) : stageOf(r) === f)
+const followText = r => {
+  if (!r.followUp || stageOf(r) === 'Completed') return ''
+  const today = dayKey(Date.now())
+  return r.followUp < today ? `Overdue: ${dayText(r.followUp + 'T00:00')}` : r.followUp === today ? 'Follow up today' : `Follow up: ${dayText(r.followUp + 'T00:00')}`
+}
+const stageLine = (r, first) => <>{first} · <span className={`stage s${STAGES.indexOf(stageOf(r))}`}>{stageOf(r)}</span>{followText(r) && <span className={isDue(r) ? 'due' : ''}> · {followText(r)}</span>}</>
+
+// status drop-down with the number of records in each status; job applications only have New / Done
+function StageFilter({ items, value, onChange, jobs }) {
+  const options = jobs ? ['All', 'New', 'Done'] : FILTERS
+  const match = (r, f) => jobs ? f === 'All' || (f === 'Done') === !!r.done : inStage(r, f)
+  return <select aria-label="Status" value={value} onChange={e => onChange(e.target.value)}>
+    {options.map(f => <option key={f} value={f}>{f === 'All' ? 'All status' : f} ({items.filter(r => match(r, f)).length})</option>)}
+  </select>
+}
+
+const drafts = new Map() // changes not yet applied, kept while you look at other records or tabs
+
+function Progress({ item, save, onApplied }) {
+  const saved = { status: stageOf(item), followUp: item.followUp || '', note: item.note || '' }
+  const [, redraw] = useState(0)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const v = { ...saved, ...drafts.get(item.id) }
+  const dirty = Object.keys(saved).some(k => v[k] !== saved[k])
+  const change = patch => {
+    const next = { ...drafts.get(item.id), ...patch }
+    Object.keys(next).forEach(k => next[k] === saved[k] && delete next[k])
+    Object.keys(next).length ? drafts.set(item.id, next) : drafts.delete(item.id)
+    setMessage(''); redraw(n => n + 1)
+  }
+  const apply = async () => {
+    setBusy(true); setMessage('')
+    try {
+      await save(drafts.get(item.id))
+      drafts.delete(item.id); setMessage('Changes saved.'); onApplied()
+    } catch (e) { setMessage(`Not saved: ${e.message} Your changes are still here.`) }
+    setBusy(false)
+  }
+  return (
+    <fieldset className="followbox" disabled={busy}>
+      <label>Progress
+        <select value={v.status} onChange={e => change({ status: e.target.value })}>{STAGES.map(st => <option key={st}>{st}</option>)}</select>
+      </label>
+      <label>Follow-up date <input type="date" value={v.followUp} onChange={e => change({ followUp: e.target.value })} /></label>
+      <label>Private note<textarea rows="3" maxLength="3000" value={v.note} onChange={e => change({ note: e.target.value })} /></label>
+      <button className="orange" disabled={!dirty} onClick={apply}>{busy ? 'Saving...' : 'Apply changes'}</button>
+      <button disabled={!dirty} onClick={() => { drafts.delete(item.id); setMessage(''); redraw(n => n + 1) }}>Cancel</button>
+      <span role="status">{dirty && !message ? 'Not saved yet' : message}</span>
+    </fieldset>
+  )
+}
+
+const newest = list => [...list].sort((a, b) => b.date.localeCompare(a.date))
+
+function Leads({ jobs, openings }) {
+  const [list, setList] = useState(null)
+  const [error, setError] = useState('')
   const [type, setType] = useState('All')
+  const [range, setRange] = useState({ from: '', to: '' })
   const [q, setQ] = useState('')
   const [pick, setPick] = useState('')
-  const load = () => api('admin/leads').then(setList).catch(() => {})
+  const [stage, setStage] = useState('All')
+  const load = () => api('admin/leads').then(l => { setList(l); setError(''); window.dispatchEvent(new Event('sgt-counts')) }).catch(e => setError(e.message))
   useEffect(() => { load(); const t = setInterval(load, 15000); return () => clearInterval(t) }, [])
-  const shown = list.filter(l => (type === 'All' || l.type === type) && has(l, q))
+  const act = (id, method, body) => api('admin/leads/' + id, method, body).then(load).catch(e => setError(e.message))
+  if (!list) return <p role="status">{error || 'Loading...'}</p>
+  const mine = list.filter(l => (l.type === 'Job application') === !!jobs)
+  const shown = newest(mine.filter(l => (type === 'All' || l.type === type) && (jobs ? stage === 'All' || (stage === 'Done') === !!l.done : inStage(l, stage)) && inRange(l, range) && has(l, q)))
   const cur = shown.find(l => l.id === pick) || shown[0]
-  const done = list.filter(l => l.done).length
+  const typeOf = l => jobs ? l.fields.role || l.type : l.type
+  const what = jobs ? 'application' : 'enquiry'
   return (
     <>
-      <div className="stats">{[['Total', list.length], ['New', list.length - done], ['Done', done], ['Job applications', list.filter(l => l.type === 'Job application').length]].map(([k, n]) => <div key={k}><strong>{n}</strong>{k}</div>)}</div>
-      <div>{['All', 'Book a call', 'Get in touch', 'Job application'].map(t => <button key={t} className={t === type ? 'chip on' : 'chip'} onClick={() => setType(t)}>{t}</button>)}</div>
+      {error && <p className="danger" role="alert">{error}</p>}
+      <Toolbar q={q} setQ={setQ} range={range} setRange={setRange} count={shown.length}
+        filters={<>
+          <StageFilter items={mine} value={stage} onChange={setStage} jobs={jobs} />
+          {!jobs && <select aria-label="Type" value={type} onChange={e => setType(e.target.value)}>{['All', 'Book a call', 'Get in touch'].map(t => <option key={t} value={t}>{t === 'All' ? 'All types' : t}</option>)}</select>}
+        </>}
+        onPdf={() => reportPdf(jobs ? 'job-applications' : 'enquiries', jobs ? 'Job applications report' : 'Enquiries report', shown, range, typeOf)}
+        extra={jobs && <button onClick={openings}>Job openings</button>} />
       <div className="cols">
         <div className="list">
-          <input aria-label="Search" placeholder="Search" value={q} onChange={e => setQ(e.target.value)} />
-          {shown.map(l => <button key={l.id} className={l === cur ? 'block on' : 'block'} onClick={() => setPick(l.id)}><b>{l.fields.name || 'No name'}</b><br />{l.type} · {l.done ? 'Done' : 'New'}</button>)}
+          <DayList items={shown} cur={cur} setPick={setPick} line={l => jobs ? `${typeOf(l)} · ${l.done ? 'Done' : 'New'}` : stageLine(l, l.type)} />
         </div>
         <section className="grow">
-          {!cur ? <p>No enquiries here yet.</p> : <div key={cur.id}>
-            <h2>{cur.fields.name}</h2><small>{cur.type} · {new Date(cur.date).toLocaleString()}</small>
-            {Object.entries(cur.fields).map(([k, v]) => v && <p key={k}><b>{k.replaceAll('_', ' ')}:</b> {v}</p>)}
+          {!cur ? <p>{mine.length ? 'Nothing matches these filters or this search.' : `No ${what} yet.`}</p> : <div key={cur.id}>
+            <div className="head">
+              <div><h2>{cur.fields.name}</h2><small>{typeOf(cur)} · received {dayText(cur.date)}, {timeText(cur.date)}</small></div>
+              <Menu label="Actions">
+                <button onClick={() => onePdf(jobs ? 'Job application' : 'Enquiry', cur, typeOf).catch(() => setError('The PDF could not be made.'))}>Download this as PDF</button>
+                {cur.resume && <a href={`/api/admin/leads/${cur.id}/resume`} download>Download resume</a>}
+                {cur.fields.email && <a href={'mailto:' + encodeURI(cur.fields.email)}>Reply by email</a>}
+                {jobs && <button onClick={() => act(cur.id, 'PATCH', { done: !cur.done })}>{cur.done ? 'Reopen' : 'Mark done'}</button>}
+                <button className="danger" onClick={() => confirm(`Delete this ${what}?`) && act(cur.id, 'DELETE')}>Delete</button>
+              </Menu>
+            </div>
+            {Object.entries(cur.fields).map(([k, v]) => v && <p key={k} style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}><b>{k.replaceAll('_', ' ')}:</b> {v}</p>)}
             {cur.resume && <div className="resume">
               <span><b>{cur.resume.name}</b><br />{Math.ceil(cur.resume.size / 1024)} KB · uploaded by applicant</span>
-              <a href={`/api/admin/leads/${cur.id}/resume`} download>Download resume</a>
             </div>}
-            <label>Private note (saves when you click outside)<textarea rows="3" defaultValue={cur.note} onBlur={e => api('admin/leads/' + cur.id, 'PATCH', { note: e.target.value }).then(load)} /></label>
-            <button className="orange" onClick={() => api('admin/leads/' + cur.id, 'PATCH', { done: !cur.done }).then(load)}>{cur.done ? 'Reopen' : 'Mark done'}</button>
-            {cur.fields.email && <a className="chip" href={'mailto:' + encodeURI(cur.fields.email)}>Reply by email</a>}
-            <button className="danger" onClick={() => confirm('Delete this enquiry?') && api('admin/leads/' + cur.id, 'DELETE').then(load)}>Delete</button>
+            {jobs ? <label>Private note (saves when you click outside)<textarea rows="3" defaultValue={cur.note} onBlur={e => e.target.value !== (cur.note || '') && act(cur.id, 'PATCH', { note: e.target.value })} /></label>
+              : <Progress key={cur.id} item={cur} save={c => api('admin/leads/' + cur.id, 'PATCH', c).then(load)} onApplied={() => setStage('All')} />}
+          </div>}
+        </section>
+      </div>
+    </>
+  )
+}
+
+function Careers() {
+  const [view, setView] = useState('Candidate applications')
+  return view === 'Job openings'
+    ? <><button onClick={() => setView('Candidate applications')}>← Back to applications</button><Editor id="JOBS" /></>
+    : <Leads jobs openings={() => setView('Job openings')} />
+}
+
+// Columns in the CSV download and rows in the detail view
+const SITE_LABELS = { name: 'Full name', email: 'Email', phone: 'Contact number', address: 'Address', business_name: 'Business name', business_details: 'Business details', website_details: 'Website details' }
+function downloadCsv(list) {
+  // a leading = + - @ would run as a formula in Excel, so such text is prefixed (phone numbers are left alone)
+  const cell = v => { const s = String(v ?? ''); return `"${(/^[=+\-@]/.test(s) && !/^\+?[\d\s()-]+$/.test(s) ? "'" + s : s).replaceAll('"', '""')}"` }
+  const rows = [['Date', ...Object.values(SITE_LABELS), 'Status', 'Follow-up date', 'Note'], ...list.map(r => [new Date(r.date).toLocaleString(), ...Object.keys(SITE_LABELS).map(k => r.fields[k]), stageOf(r), r.followUp, r.note])]
+  const url = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }))
+  Object.assign(document.createElement('a'), { href: url, download: 'free-website-requests.csv' }).click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+function WebsiteRequests() {
+  const [list, setList] = useState(null)
+  const [error, setError] = useState('')
+  const [q, setQ] = useState('')
+  const [pick, setPick] = useState('')
+  const [range, setRange] = useState({ from: '', to: '' })
+  const [stage, setStage] = useState('All')
+  const load = () => api('admin/website-requests').then(l => { setList(l); setError(''); window.dispatchEvent(new Event('sgt-counts')) }).catch(e => setError(e.message))
+  useEffect(() => { load(); const t = setInterval(load, 15000); return () => clearInterval(t) }, [])
+  const act = (id, method, body) => api('admin/website-requests/' + id, method, body).then(load).catch(e => setError(e.message))
+  if (!list) return <p role="status">{error || 'Loading requests...'}</p>
+  const shown = newest(list.filter(r => inStage(r, stage) && inRange(r, range) && has(r.fields, q)))
+  const cur = shown.find(r => r.id === pick) || shown[0]
+  return (
+    <>
+      {error && <p className="danger" role="alert">{error}</p>}
+      <Toolbar q={q} setQ={setQ} range={range} setRange={setRange} count={shown.length}
+        filters={<StageFilter items={list} value={stage} onChange={setStage} />}
+        onPdf={() => reportPdf('free-website-requests', 'Free website requests report', shown, range, () => 'Free website')}
+        onCsv={list.length ? () => downloadCsv(list) : null} />
+      <div className="cols">
+        <div className="list">
+          <DayList items={shown} cur={cur} setPick={setPick} line={r => stageLine(r, r.fields.business_name)} />
+        </div>
+        <section className="grow">
+          {!cur ? <p>{list.length ? 'Nothing matches these filters or this search.' : 'No free website requests yet.'}</p> : <div key={cur.id}>
+            <div className="head">
+              <div><h2>{cur.fields.name}</h2><small>received {dayText(cur.date)}, {timeText(cur.date)}</small></div>
+              <Menu label="Actions">
+                <button onClick={() => onePdf('Free website request', cur, () => 'Free website').catch(() => setError('The PDF could not be made.'))}>Download this as PDF</button>
+                <a href={'mailto:' + encodeURI(cur.fields.email)}>Reply by email</a>
+                <button className="danger" onClick={() => confirm('Delete this request for good?') && act(cur.id, 'DELETE')}>Delete</button>
+              </Menu>
+            </div>
+            {Object.entries(SITE_LABELS).map(([k, label]) => <p key={k} style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}><b>{label}:</b> {cur.fields[k]}</p>)}
+            <Progress key={cur.id} item={cur} save={c => api('admin/website-requests/' + cur.id, 'PATCH', c).then(load)} onApplied={() => setStage('All')} />
           </div>}
         </section>
       </div>
@@ -319,6 +564,19 @@ const shrink = async file => {
   c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 160, 160)
   return c.toDataURL('image/jpeg', 0.85)
 }
+// side menu: groups, icons (outline paths) and which tabs show a "new" count
+const MENU = [
+  ['Requests', [['Enquiries', 'M3 5h18v14H3zM3 7l9 6 9-6'], ['Free Website Requests', 'M3 4h18v16H3zM3 9h18M7 14h6'], ['Careers', 'M3 7h18v13H3zM9 7V4h6v3M3 12h18']]],
+  ['Website', [['Pages', 'M6 3h9l4 4v14H6zM9 12h7M9 16h7'], ['View website', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18']]],
+  ['Team', [['Admins', 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21c0-8 14-8 14 0M17 4a4 4 0 0 1 0 7M18 15c3 0 4 3 4 6']]]
+]
+// company card at the top of the side menu: greeting, date and a short "waiting for you" summary
+const GLANCE = [['Enquiries', 'new enquiries'], ['Free Website Requests', 'free website requests'], ['Careers', 'new applications']]
+const greeting = d => { const h = d.getHours(); return h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 17 ? 'Good afternoon' : h >= 17 && h < 21 ? 'Good evening' : 'Good night' }
+const nowText = d => d.toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+const PROFILE_ICON = 'M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10M4 22c0-9 16-9 16 0'
+const LOGOUT_ICON = 'M10 4H4v16h6M16 8l4 4-4 4M20 12H9'
+const Icon = ({ d }) => <span className="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg></span>
 const Avatar = ({ me }) => me.photo ? <img className="avatar" src={me.photo} alt={me.name} /> : <span className="avatar">{me.name[0]}</span>
 
 export default function Admin() {
@@ -327,6 +585,24 @@ export default function Admin() {
   const [menu, setMenu] = useState(false)
   const [page, setPage] = useState('Services')
   useEffect(() => { api('admin/me').then(setMe).catch(() => {}) }, [])
+  const [small, setSmall] = useState(() => innerWidth < 700)
+  const [counts, setCounts] = useState({})
+  const [glance, setGlance] = useState(false)
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => { const t = setInterval(() => setNow(new Date()), 20000); return () => clearInterval(t) }, [])
+  // number of new items shown beside Enquiries, Free Website Requests and Careers
+  useEffect(() => {
+    if (!me) return
+    const load = () => Promise.all([api('admin/leads'), api('admin/website-requests')]).then(([leads, sites]) => setCounts({
+      Enquiries: leads.filter(l => l.type !== 'Job application' && stageOf(l) === 'New').length,
+      Careers: leads.filter(l => l.type === 'Job application' && !l.done).length,
+      'Free Website Requests': sites.filter(r => stageOf(r) === 'New').length
+    })).catch(() => {})
+    load()
+    const t = setInterval(load, 15000)
+    window.addEventListener('sgt-counts', load) // refresh right after a record changes
+    return () => { clearInterval(t); window.removeEventListener('sgt-counts', load) }
+  }, [me, tab])
   const website = () => { location.hash = ''; location.reload() }
   if (!me) return (
     <div className="adm login">
@@ -346,12 +622,36 @@ export default function Admin() {
     </div>
   )
   const open = t => { setTab(t); setMenu(false) }
+  const item = (t, d, onClick) => <button key={t} title={t} aria-label={counts[t] ? `${t}, ${counts[t]} new` : t} aria-current={t === tab ? 'page' : undefined} className={t === tab ? 'active' : ''} onClick={onClick}>
+    <Icon d={d} /><span className="label">{t}</span>{counts[t] > 0 && <span className="count">{counts[t]}</span>}
+  </button>
   return (
-    <div className="adm shell">
-      <nav>
-        <b className="company"><span>Shree Gajanan</span><br />Technologies Pvt Ltd</b>
-        {['Enquiries', 'Careers', 'Pages', 'Admins', 'My profile'].map(t => <button key={t} className={t === tab ? 'active' : ''} onClick={() => open(t)}>{t}</button>)}
-        <button onClick={website}>View website</button>
+    <div className={small ? 'adm shell small' : 'adm shell'}>
+      <nav aria-label="Admin menu">
+        <button className={glance && !small ? 'bc open' : 'bc'} title="Shree Gajanan Technologies Pvt Ltd" aria-expanded={glance && !small}
+          aria-label={`Shree Gajanan Technologies Pvt Ltd, ${glance && !small ? 'close' : 'open'} summary`}
+          onClick={() => { if (small) { setSmall(false); setGlance(true) } else setGlance(!glance) }}>
+          <span className="bc-top">
+            <span className="bc-logo">SG</span>
+            <span className="bc-name">Shree Gajanan<small>Technologies Pvt Ltd</small></span>
+            <svg className="bc-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+          </span>
+          <span className="bc-hello"><b><i className="bc-live" />{greeting(now)}, {me.name}</b><span>{nowText(now)}</span></span>
+        </button>
+        {!small && <div className={glance ? 'bc-glance open' : 'bc-glance'} aria-hidden={!glance}><div><div className="bc-panel">
+          <h3>Waiting for you</h3>
+          {GLANCE.map(([t, label]) => <button key={t} tabIndex={glance ? 0 : -1} onClick={() => open(t)}><span className={counts[t] > 0 ? 'bc-n' : 'bc-n z'}>{counts[t] || 0}</span><span>{label}</span><span className="bc-go">›</span></button>)}
+        </div></div></div>}
+        {MENU.map(([group, list]) => <div key={group} role="group" aria-label={group}>
+          <h2>{group}</h2>
+          {list.map(([t, d]) => item(t, d, t === 'View website' ? website : () => open(t)))}
+        </div>)}
+        <div className="foot">
+          <div className="me"><Avatar me={me} /><span className="label"><b>{me.name}</b><small>Administrator</small></span></div>
+          {item('My profile', PROFILE_ICON, () => open('My profile'))}
+          {item('Log out', LOGOUT_ICON, () => api('logout', 'POST').then(() => { drafts.clear(); setMe(null) }))}
+          <button title={small ? 'Open menu' : 'Shrink menu'} aria-label={small ? 'Open menu' : 'Shrink menu'} onClick={() => setSmall(!small)}><Icon d={small ? 'M9 5l7 7-7 7' : 'M15 5l-7 7 7 7'} /><span className="label">{small ? 'Open menu' : 'Shrink menu'}</span></button>
+        </div>
       </nav>
       <main>
         <header>
@@ -361,10 +661,11 @@ export default function Admin() {
         </header>
         {menu && <div className="menu">
           <button onClick={() => open('My profile')}>Photo and password</button>
-          <button onClick={() => api('logout', 'POST').then(() => setMe(null))}>Log out</button>
+          <button onClick={() => api('logout', 'POST').then(() => { drafts.clear(); setMe(null) })}>Log out</button>
         </div>}
         {tab === 'Enquiries' && <Leads />}
-        {tab === 'Careers' && <Editor id="JOBS" />}
+        {tab === 'Free Website Requests' && <WebsiteRequests />}
+        {tab === 'Careers' && <Careers />}
         {tab === 'Pages' && <>
           <div>{Object.keys(PAGES).map(p => <button key={p} className={p === page ? 'chip on' : 'chip'} onClick={() => setPage(p)}>{p}</button>)}</div>
           {PAGES[page].map(id => <Editor key={id} id={id} />)}

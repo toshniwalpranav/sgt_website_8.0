@@ -22,6 +22,10 @@ async function load() {
     if (process.env.VERCEL) throw new Error('DATABASE_URL is missing')
     data = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE)) : empty()
   }
+  // contact details saved from the admin before the change would otherwise hide the new ones
+  const company = data.content?.COMPANY
+  if (company?.email === 'shreegajanantechnologies@gmail.com') company.email = 'contact@shreegajanantechnologies.com'
+  if (company?.founder === 'R Mantri') company.founder = 'Radhika Mantri'
   data.sessions ||= {}
   for (const [k, v] of Object.entries(data.sessions)) if (!(v.until > Date.now())) delete data.sessions[k] // drop expired logins
   const main = data.admins.find(a => a.login === 'admin')
@@ -49,6 +53,40 @@ async function dropResume(id) {
   if (sql) { await table(); return sql`delete from resumes where id = ${id}` }
   fs.rmSync(resumeFile(id), { force: true })
 }
+// Free website requests get their own table, one row each, so two people sending at
+// the same moment can never overwrite each other. Local: one file per request.
+const requestDir = here('./website-requests')
+const requestFile = id => here(`./website-requests/${id}.json`)
+const requestTable = () => sql`create table if not exists website_requests (id text primary key, data jsonb not null)`
+const needDatabase = () => { if (!sql && process.env.VERCEL) throw new Error('DATABASE_URL is missing') }
+async function getRequest(id) {
+  needDatabase()
+  if (sql) { await requestTable(); return (await sql`select data from website_requests where id = ${id}`)[0]?.data }
+  return fs.existsSync(requestFile(id)) ? JSON.parse(fs.readFileSync(requestFile(id))) : null
+}
+async function putRequest(r) {
+  needDatabase()
+  if (sql) {
+    await requestTable()
+    return sql`insert into website_requests values (${r.id}, ${JSON.stringify(r)}) on conflict (id) do update set data = excluded.data`
+  }
+  fs.mkdirSync(requestDir, { recursive: true })
+  fs.writeFileSync(requestFile(r.id) + '.tmp', JSON.stringify(r, null, 2))
+  fs.renameSync(requestFile(r.id) + '.tmp', requestFile(r.id))
+}
+async function listRequests() {
+  needDatabase()
+  let list
+  if (sql) { await requestTable(); list = (await sql`select data from website_requests`).map(r => r.data) }
+  else list = fs.existsSync(requestDir) ? fs.readdirSync(requestDir).filter(f => f.endsWith('.json')).map(f => JSON.parse(fs.readFileSync(`${requestDir}/${f}`))) : []
+  return list.sort((a, b) => b.date.localeCompare(a.date))
+}
+async function dropRequest(id) {
+  if (sql) { await requestTable(); return sql`delete from website_requests where id = ${id}` }
+  fs.rmSync(requestFile(id), { force: true })
+}
+const validId = id => /^[a-zA-Z0-9-]{10,60}$/.test(id)
+
 const TYPES = { pdf: ['25504446', 'application/pdf'], doc: ['d0cf11e0', 'application/msword'], docx: ['504b0304', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'] }
 const hash = (pw, salt = crypto.randomBytes(16).toString('hex')) => `${salt}:${crypto.scryptSync(pw, salt, 64).toString('hex')}`
 const check = (pw, h) => crypto.timingSafeEqual(Buffer.from(hash(pw, h.split(':')[0])), Buffer.from(h))
@@ -61,12 +99,6 @@ app.set('trust proxy', 1)
 app.set('etag', false)
 const sha = t => crypto.createHash('sha256').update(String(t)).digest('hex')
 app.use('/api', (req, res, next) => { res.set('Cache-Control', 'no-store, max-age=0'); next() })
-app.use('/api', (req, res, next) => load().then(s => { req.store = s; req.db = s.data; next() })
-  .catch(e => { console.error(e); res.status(500).json({ error: 'Database is not connected.' }) }))
-const done = (req, res, body = {}) => save(req.store).then(() => res.json(body))
-  .catch(e => e.message === 'conflict'
-    ? res.status(409).json({ error: 'Someone else saved at the same moment. Please try again.' })
-    : res.status(500).json({ error: 'Could not save. Please try again.' }))
 const hits = new Map()
 const limit = (name, max) => (req, res, next) => {
   const k = name + req.ip, now = Date.now()
@@ -74,6 +106,35 @@ const limit = (name, max) => (req, res, next) => {
   if (list.length >= max) return res.status(429).json({ error: 'Too many tries. Wait 10 minutes.' })
   hits.set(k, [...list, now]); next()
 }
+// Registered before the shared data is loaded: saving a request does not depend on it.
+const REQUEST_FIELDS = { name: 100, email: 150, phone: 20, business_name: 150, address: 500, business_details: 2000, website_details: 3000 }
+app.post('/api/website-requests', limit('website', 10), async (req, res) => {
+  const { id, fields } = req.body || {}
+  const clean = Object.fromEntries(Object.entries(REQUEST_FIELDS).map(([k, n]) => [k, text(fields?.[k], n).trim()]))
+  if (!validId(String(id)) || Object.values(clean).some(v => !v) || !/^\S+@\S+\.\S+$/.test(clean.email) || !/^\+?\d{7,15}$/.test(clean.phone.replace(/[\s()-]/g, '')))
+    return res.status(400).json({ error: 'Please fill in every field correctly.' })
+  try {
+    const old = await getRequest(id) // the same request sent again keeps its status and note
+    await putRequest({ done: false, note: '', ...old, id, date: old?.date || new Date().toISOString(), fields: clean })
+    res.json({ ok: true })
+  } catch (e) { console.error(e); res.status(500).json({ error: 'We could not save it just now.' }) }
+})
+
+app.use('/api', (req, res, next) => load().then(s => { req.store = s; req.db = s.data; next() })
+  .catch(e => { console.error(e); res.status(500).json({ error: 'Database is not connected.' }) }))
+// progress, follow-up date and note sent from the admin panel; only the fields sent are changed
+const STAGES = ['New', 'Contacted', 'In progress', 'Completed']
+const validProgress = b => (!('status' in b) || STAGES.includes(b.status)) && (!('followUp' in b) || /^(\d{4}-\d{2}-\d{2})?$/.test(b.followUp))
+function applyProgress(item, b) {
+  if ('done' in b) item.done = !!b.done
+  if ('status' in b) { item.status = b.status; item.done = b.status === 'Completed' }
+  if ('followUp' in b) item.followUp = String(b.followUp)
+  if ('note' in b) item.note = text(b.note)
+}
+const done = (req, res, body = {}) => save(req.store).then(() => res.json(body))
+  .catch(e => e.message === 'conflict'
+    ? res.status(409).json({ error: 'Someone else saved at the same moment. Please try again.' })
+    : res.status(500).json({ error: 'Could not save. Please try again.' }))
 const sid = req => /sid=(\w+)/.exec(req.headers.cookie || '')?.[1]
 const session = req => { const s = req.db.sessions[sha(sid(req))]; return s?.until > Date.now() ? s.login : null }
 const auth = (req, res, next) => {
@@ -139,11 +200,29 @@ app.delete('/api/admin/admins/:login', (req, res) => {
   for (const [k, v] of Object.entries(req.db.sessions)) if (v.login === req.params.login) delete req.db.sessions[k] // sign them out at once
   done(req, res, {})
 })
+app.get('/api/admin/website-requests', async (req, res) => {
+  try { res.json(await listRequests()) } catch (e) { console.error(e); res.status(500).json({ error: 'Could not read the requests.' }) }
+})
+app.patch('/api/admin/website-requests/:id', async (req, res) => {
+  if (!validProgress(req.body)) return bad(res, 'Invalid status or date.')
+  try {
+    const r = validId(req.params.id) && await getRequest(req.params.id)
+    if (!r) return res.status(404).json({ error: 'Request not found.' })
+    applyProgress(r, req.body)
+    await putRequest(r); res.json({})
+  } catch (e) { console.error(e); res.status(500).json({ error: 'Could not save. Please try again.' }) }
+})
+app.delete('/api/admin/website-requests/:id', async (req, res) => {
+  if (!validId(req.params.id)) return bad(res, 'Invalid request.')
+  try { await dropRequest(req.params.id); res.json({}) } catch (e) { console.error(e); res.status(500).json({ error: 'Could not delete. Please try again.' }) }
+})
+
 app.get('/api/admin/leads', (req, res) => res.json(req.db.leads))
 app.patch('/api/admin/leads/:id', (req, res) => {
   const l = req.db.leads.find(x => x.id === req.params.id)
-  if (l && 'done' in req.body) l.done = !!req.body.done
-  if (l && 'note' in req.body) l.note = text(req.body.note)
+  if (!l) return res.status(404).json({ error: 'Enquiry not found.' })
+  if (!validProgress(req.body)) return bad(res, 'Invalid status or date.')
+  applyProgress(l, req.body)
   done(req, res, {})
 })
 app.get('/api/admin/leads/:id/resume', async (req, res) => {
