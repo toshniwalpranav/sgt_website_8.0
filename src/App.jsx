@@ -4,6 +4,7 @@ import logo from './assets/logo.jpg?inline'
 import { COMPANY, STEPS, SERVICES, WHY, INDUSTRIES, FAQS, ROTATING, JOBS, JOB_DEPARTMENTS, JOB_TYPES, JOB_MODES, PERKS, HIRING_STEPS, GALLERY, GALLERY_CATS, SETTINGS, TECH_GROUPS, TECH_PRESETS } from './data'
 import { isoDate, hiddenReason } from './dates'
 import Designs, { pickedDesign } from './Designs'
+import WAY_ART from './wayArt'
 
 // Paste your Formspree form ID here (from https://formspree.io/f/XXXXXXX)
 
@@ -543,7 +544,11 @@ function About() {
           <SplitText text="About Us" />
           <p className="sub">A Pune-based technology company serving businesses in India and around the world.</p>
           <p className="text">{COMPANY.legal} is a registered company based in Pune, Maharashtra. We help startups, small businesses and established companies with web development, design, digital marketing and business automation.</p>
-          <p className="text">Our name reflects how we work. <em>Shree</em> stands for prosperity and <em>Gajanan</em> for the remover of obstacles. We aim to take the blocks out of your project so your business can grow.</p>
+          <p className="text">Our name reflects how we work. We aim to take the blocks out of your project so your business can grow.</p>
+          <dl className="ab-def">
+            <div><dt>Shree</dt><dd>stands for prosperity</dd></div>
+            <div><dt>Gajanan</dt><dd>the remover of obstacles</dd></div>
+          </dl>
           <a className="link" href={COMPANY.linkedin} target="_blank" rel="noopener noreferrer">Follow us on LinkedIn →</a>
         </Reveal>
         <div className="facts">
@@ -564,38 +569,173 @@ function About() {
 }
 
 /* ---------- how we deliver ---------- */
-const STEP_ICONS = [
-  'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z',
-  'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
-  'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
-  'M16 18l6-6-6-6M8 6l-6 6 6 6',
-  'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',
-  'M5 15c-1 3-1 5-1 5s2 0 5-1M14 4c3-1 6-1 6-1s0 3-1 6l-7 7-5-5zM15 9h.01',
-]
-function Delivery() {
+// A browser window stays in view and builds a sample website as the visitor scrolls through the steps.
+// The steps themselves come from STEPS (editable in the admin panel). The six pictures spread across however many steps there are.
+const DJ_URLS = ['project / requirements', 'project / plan', 'project / design-review', 'project / build', 'project / testing', 'yourbusiness.com']
+const DJ_GETS = ['written requirements', 'a clear plan and price', 'designs to review', 'regular progress updates', 'a tested, working product', 'handover and support']
+function PageBits({ wire }) {
   return (
-    <section id="delivery" className="del-sec">
-      <div className="co-blob b3" aria-hidden="true" />
-      <div className="wrap co-wrap">
-        <Reveal>
+    <div className={`pg ${wire ? 'wire' : 'live-pg'}`}>
+      <div className="pg-nav a"><span className="logo-b" /><span className="dj-l" /><span className="dj-l" /><span className="dj-l" /><span className="btn-b" /></div>
+      <div className="pg-hero a">
+        <div className="txt">
+          {wire ? <><span className="dj-l" style={{ height: 14, width: '90%' }} /><span className="dj-l" style={{ height: 14, width: '65%' }} /></> : <><span className="h1" /><span className="h1 s" /></>}
+          <span className="dj-l" style={{ width: '80%' }} />
+          <span className="btn-b" style={{ width: 90, height: 26, borderRadius: 999, ...(wire ? { border: '1.5px dashed var(--line)' } : { background: 'var(--accent)' }) }} />
+        </div>
+        <div className={`dj-b ${wire ? '' : 'hero-img'}`} />
+      </div>
+      <div className="pg-cards a"><div className="dj-b" /><div className="dj-b" /><div className="dj-b" /></div>
+    </div>
+  )
+}
+function DeliveryScene({ k, on }) {
+  const c = `dj-scene ${on ? 'on' : ''}`
+  if (k === 1) return (
+    <div className={`${c} s1`}>
+      <div className="s1-chat">
+        <div className="msg them a"><small>Client</small>We want customers to order from our shop online.</div>
+        <div className="msg us a"><small>SGT</small>Great. Who are your customers, and how do they pay today?</div>
+        <div className="msg them a"><small>Client</small>Local families. Cash and UPI.</div>
+      </div>
+      <div className="s1-note a"><b>Requirements</b><div><span className="dj-ok">✓</span>Online orders</div><div><span className="dj-ok">✓</span>UPI payments</div><div><span className="dj-ok">✓</span>Works on phones</div></div>
+    </div>
+  )
+  if (k === 2) return (
+    <div className={`${c} s2`}>
+      <div className="gantt a">
+        <span />{['W1', 'W2', 'W3', 'W4', 'W5', 'W6', 'W7', 'W8'].map(w => <span className="wk" key={w}>{w}</span>)}
+        <span>Design</span><div className="row"><i style={{ gridColumn: '1/3' }} /></div>
+        <span>Build</span><div className="row"><i style={{ gridColumn: '3/7' }} /></div>
+        <span>Test</span><div className="row"><i style={{ gridColumn: '6/8' }} /></div>
+        <span>Launch</span><div className="row"><i className="g" style={{ gridColumn: '8/9' }} /></div>
+      </div>
+      <div className="s2-foot a"><span className="dj-chip"><span className="dj-ok">✓</span>Scope agreed</span><span className="dj-chip"><span className="dj-ok">✓</span>Timeline agreed</span><span className="dj-chip"><span className="dj-ok">✓</span>Cost agreed</span></div>
+    </div>
+  )
+  if (k === 3) return (
+    <div className={c}>
+      <PageBits wire />
+      <div className="pin a" style={{ left: '52%', top: '30%' }}>Looks good! Bigger photo here?</div>
+    </div>
+  )
+  if (k === 4) return (
+    <div className={c}>
+      <PageBits />
+      <div className="code a"><span className="k">const</span> order = await place({'{'}{'\n'}  items, pay: <span className="s">'upi'</span>{'\n'}{'}'}){'​'}<span className="caret" /></div>
+    </div>
+  )
+  if (k === 5) return (
+    <div className={c}>
+      <div style={{ opacity: .55, height: '100%' }}><PageBits /></div>
+      <div className="scan" />
+      <div className="checks a"><div><span className="dj-ok">✓</span>Works on phones<span>passed</span></div><div><span className="dj-ok">✓</span>UPI payment<span>passed</span></div><div><span className="dj-ok">✓</span>Order emails<span>passed</span></div><div><span className="spin" />Final check<span>running</span></div></div>
+    </div>
+  )
+  return (
+    <div className={c}>
+      <PageBits />
+      <div className="confetti">{[['20%', 'var(--accent)', 0], ['35%', 'var(--gold)', .6], ['58%', 'var(--accent)', 1.1], ['74%', 'var(--gold)', .3], ['86%', 'var(--accent)', 1.6]].map(([l, bg, d]) => <i key={l} style={{ left: l, background: bg, animationDelay: `${d}s` }} />)}</div>
+      <div className="launch-badge a"><em>✓</em><div><b>Your website is live</b><small>Handed over, with support after launch</small></div></div>
+      <div className="support a">💬 We are here if you need us</div>
+    </div>
+  )
+}
+function Delivery() {
+  const total = STEPS.length
+  const [n, setN] = useState(1)
+  const listRef = useRef(null)
+  useEffect(() => {
+    let raf = 0
+    // the active step is the last one whose top has passed the reading line
+    const pick = () => {
+      raf = 0
+      const list = listRef.current
+      if (!list) return
+      const line = window.innerHeight * (window.innerWidth <= 860 ? 0.66 : 0.5)
+      let k = 1
+      Array.from(list.children).forEach((li, i) => { if (li.getBoundingClientRect().top <= line) k = i + 1 })
+      setN(k)
+    }
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(pick) }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    pick()
+    return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); cancelAnimationFrame(raf) }
+  }, [total])
+  const scene = Math.min(6, Math.max(1, Math.ceil(n * 6 / Math.max(total, 1))))
+  const live = n >= total
+  const jump = i => listRef.current?.children[i]?.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'center' })
+  return (
+    <section id="delivery" className="dj" style={{ '--s': scene }}>
+      <div className="dj-bg" aria-hidden="true">
+        <span className="dj-glow r" /><span className="dj-glow g" />
+        <div className="dj-marks">
+          <span style={{ right: 'calc(4% + 22px)', top: '5%' }}>SGT / PROJECT PLAN</span><i className="tl" style={{ right: 'calc(4% + 4px)', top: '5%', transform: 'scaleX(-1)' }} />
+          <i className="br" style={{ right: '4%', bottom: '6%' }} /><span style={{ right: 'calc(4% + 22px)', bottom: '6%' }}>REV 06 · READY TO LAUNCH</span>
+          <span style={{ left: '4%', bottom: '6%' }}>SCALE 1:1</span>
+        </div>
+      </div>
+      <div className="wrap">
+        <div className="dj-head">
           <span className="svc-eyebrow">How we deliver</span>
           <SplitText text="From first call to launch" />
-          <p className="co-lead">One team, six clear steps. You always know what happens next.</p>
-        </Reveal>
-        <ol className="steps">
-          {STEPS.map((st, i) => (
-            <li key={st.title}>
-              <Reveal delay={i * 110}>
-                <Tilt className="card step-card">
-                  <span className="step-n">{i + 1}</span>
-                  <svg className="step-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={STEP_ICONS[i]} /></svg>
-                  <h3>{st.title}</h3>
-                  <p>{st.text}</p>
-                </Tilt>
-              </Reveal>
-            </li>
+          <p className="dj-lead"><b>One team, {total === 6 ? 'six' : total} clear steps.</b> You always know what happens next. Scroll to watch a project come together.</p>
+        </div>
+        <div className="dj-grid">
+          <div className="dj-stick" aria-hidden="true">
+            <span className="dj-big" key={n}>{String(n).padStart(2, '0')}</span>
+            <div className="dj-win">
+              <div className="dj-chrome"><i /><i /><i /><span className="dj-url"><span className="dj-lock" /><b>{DJ_URLS[scene - 1]}</b></span><span className={`dj-status ${live ? 'live' : ''}`}>{live ? 'Live' : `Step ${n} of ${total}`}</span></div>
+              <div className="dj-bar"><i style={{ '--p': n * 6 / Math.max(total, 1) }} /></div>
+              <div className="dj-stage">
+                {[1, 2, 3, 4, 5, 6].map(k => <DeliveryScene key={k} k={k} on={k === scene} />)}
+              </div>
+            </div>
+          </div>
+          <ol className="dj-steps" ref={listRef}>
+            {STEPS.map((st, i) => (
+              <li key={st.title} className={`dj-step ${i + 1 === n ? 'on' : ''} ${i + 1 < n ? 'done' : ''}`} onClick={() => jump(i)}>
+                <span className="dj-num">STEP {String(i + 1).padStart(2, '0')}</span>
+                <h3>{st.title}</h3>
+                <p>{st.text}</p>
+                {total === 6 && <span className="dj-tag">You get: {DJ_GETS[i]}</span>}
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/* ---------- our way of working ---------- */
+const WAY = [
+  { title: 'Plan clearly', items: [['We listen first', 'We ask the right questions and write down what you need before any work begins.'], ['Everything agreed in writing', 'Scope, timeline and cost are fixed together, so there are no surprises later.']] },
+  { title: 'Build carefully', items: [['Progress you can see', 'You see real work at every stage, so your feedback shapes the result early.'], ['Tested before you see it', 'We find and fix problems before they ever reach your customers.']] },
+  { title: 'Stay with you', items: [['Your work stays yours', 'NDAs on request. Code, files and accounts are handed over to you in full.'], ['Support after launch', 'We stay close to fix, update and improve, long after the site goes live.']] },
+]
+function WayOfWorking() {
+  return (
+    <section id="way-of-working" className="hw-how">
+      <div className="wrap">
+        <div className="hw-top">
+          <span className="svc-eyebrow">Our way of working</span>
+          <SplitText text="Six promises behind every project" />
+          <p>Simple habits that keep your project clear, on time and in safe hands, from the first call to long after launch.</p>
+        </div>
+        <div className="hw-cols">
+          {WAY.map((col, ci) => (
+            <div className="hw-col" key={col.title}>
+              <div className="hw-art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: WAY_ART[ci] }} />
+              <div className="hw-bar" />
+              <h3>{col.title}</h3>
+              {col.items.map(([t, x], ii) => (
+                <div className="hw-item" key={t}><span>{String(ci * 2 + ii + 1).padStart(2, '0')}</span><div><h4>{t}</h4><p>{x}</p></div></div>
+              ))}
+            </div>
           ))}
-        </ol>
+        </div>
       </div>
     </section>
   )
@@ -1660,6 +1800,7 @@ export default function App() {
           <TechStack onPick={pickTech} />
           <Delivery />
           <Services onRequest={requestService} openId={openId} clearOpenId={() => setOpenId(null)} />
+          <WayOfWorking />
           <Why onIndustry={pickIndustry} />
           <Contact service={service} setService={setService} prefill={prefill} clearPrefill={() => setPrefill('')} />
           <About />
