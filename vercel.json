@@ -1,5 +1,6 @@
 {
   "rewrites": [{ "source": "/api/(.*)", "destination": "/api" },
     { "source": "/s/(.*)", "destination": "/api" },
-    { "source": "/ui/(.*)", "destination": "/builder/index.html" }]
+    { "source": "/ui/(.*)", "destination": "/builder/index.html" }],
+  "functions": { "api/index.js": { "includeFiles": "public/guides/**" } }
 }

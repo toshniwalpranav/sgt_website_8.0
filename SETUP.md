@@ -23,3 +23,22 @@ Admin > Free websites > Send by email now sends the private link straight to the
    GMAIL_APP_PASSWORD = the 16-character code
 4. Deployments > latest > Redeploy.
 Never put the App Password in the code or on GitHub. Gmail allows about 500 emails a day.
+
+## Free website flow (Website Designs)
+
+1. Site menu "Create Free Website" opens **Website Designs** (#/designs): 21 ready-made designs grouped by business type.
+   Customers can only preview them. **Apply now** opens the request form with that design already chosen
+   in "Choose your website design".
+2. Admin > Free Website Requests shows the design each customer chose, with Preview design and Setup guide (PDF).
+   **Send by email to ...** shows the email first (written from the request), then sends it with the Gmail account.
+   The email has View your design and Edit your website buttons and the setup guide PDF of that design attached.
+3. The customer's private link (/ui/...) opens the editor locked to the chosen design, with their business name,
+   phone, email and address already filled in. Their work is kept on their device until they finish.
+   Preview my website > Back to edit or Final submit > the website address (/s/business-name) is shown.
+4. Admin > Free Website Requests then shows Live, Open website, Copy link and Remove access, as before.
+5. Admin > Design guides lists every setup guide with Open and Download PDF.
+
+Files: public/builder (render.js = designs, templates-data.js = sample text, forms.js = editor boxes per
+business type, editor.js + index.html = the customer's editor), public/guides (one PDF per design + index.json),
+src/Designs.jsx (Website Designs page). Requests made before this change have no design: their link still lets
+the customer choose any design.

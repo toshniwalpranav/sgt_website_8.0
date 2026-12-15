@@ -1,0 +1,149 @@
+[
+ {
+  "type": "ca-ledger",
+  "design": "Ledger",
+  "note": "Classic, trustworthy",
+  "family": "CA & tax firm",
+  "file": "SGT-website-setup-guide-ledger.pdf"
+ },
+ {
+  "type": "ca-clarity",
+  "design": "Clarity",
+  "note": "Clean and modern",
+  "family": "CA & tax firm",
+  "file": "SGT-website-setup-guide-clarity.pdf"
+ },
+ {
+  "type": "ca-advisory",
+  "design": "Advisory",
+  "note": "Dark, corporate",
+  "family": "CA & tax firm",
+  "file": "SGT-website-setup-guide-advisory.pdf"
+ },
+ {
+  "type": "fa-atelier",
+  "design": "Atelier",
+  "note": "Minimal, premium",
+  "family": "Clothing brand",
+  "file": "SGT-website-setup-guide-atelier.pdf"
+ },
+ {
+  "type": "fa-street",
+  "design": "Drop",
+  "note": "Bold streetwear",
+  "family": "Clothing brand",
+  "file": "SGT-website-setup-guide-drop.pdf"
+ },
+ {
+  "type": "fa-handloom",
+  "design": "Handloom",
+  "note": "Ethnic, festive",
+  "family": "Clothing brand",
+  "file": "SGT-website-setup-guide-handloom.pdf"
+ },
+ {
+  "type": "hw-workshop",
+  "design": "Workshop",
+  "note": "Bold, industrial",
+  "family": "Hardware store",
+  "file": "SGT-website-setup-guide-workshop.pdf"
+ },
+ {
+  "type": "hw-prosupply",
+  "design": "Pro Supply",
+  "note": "Trade and B2B",
+  "family": "Hardware store",
+  "file": "SGT-website-setup-guide-pro-supply.pdf"
+ },
+ {
+  "type": "hw-toolbox",
+  "design": "Toolbox",
+  "note": "Friendly local store",
+  "family": "Hardware store",
+  "file": "SGT-website-setup-guide-toolbox.pdf"
+ },
+ {
+  "type": "lw-chambers",
+  "design": "Chambers",
+  "note": "Classic, ivory and gold",
+  "family": "Law firm / Advocate",
+  "file": "SGT-website-setup-guide-chambers.pdf"
+ },
+ {
+  "type": "lw-counsel",
+  "design": "Counsel",
+  "note": "Modern corporate",
+  "family": "Law firm / Advocate",
+  "file": "SGT-website-setup-guide-counsel.pdf"
+ },
+ {
+  "type": "lw-noir",
+  "design": "Noir",
+  "note": "Dark, premium",
+  "family": "Law firm / Advocate",
+  "file": "SGT-website-setup-guide-noir.pdf"
+ },
+ {
+  "type": "nw-broadsheet",
+  "design": "Broadsheet",
+  "note": "Classic front page",
+  "family": "News / Newspaper",
+  "file": "SGT-website-setup-guide-broadsheet.pdf"
+ },
+ {
+  "type": "nw-daily",
+  "design": "Daily",
+  "note": "Modern digital news",
+  "family": "News / Newspaper",
+  "file": "SGT-website-setup-guide-daily.pdf"
+ },
+ {
+  "type": "nw-local",
+  "design": "Local",
+  "note": "Town and community paper",
+  "family": "News / Newspaper",
+  "file": "SGT-website-setup-guide-local.pdf"
+ },
+ {
+  "type": "business",
+  "design": "Business",
+  "note": "Classic",
+  "family": "Other businesses",
+  "file": "SGT-website-setup-guide-business.pdf"
+ },
+ {
+  "type": "shop",
+  "design": "Shop",
+  "note": "Classic",
+  "family": "Other businesses",
+  "file": "SGT-website-setup-guide-shop.pdf"
+ },
+ {
+  "type": "portfolio",
+  "design": "Portfolio",
+  "note": "Classic",
+  "family": "Other businesses",
+  "file": "SGT-website-setup-guide-portfolio.pdf"
+ },
+ {
+  "type": "restaurant",
+  "design": "Restaurant",
+  "note": "Classic",
+  "family": "Other businesses",
+  "file": "SGT-website-setup-guide-restaurant.pdf"
+ },
+ {
+  "type": "clinic",
+  "design": "Clinic",
+  "note": "Classic",
+  "family": "Other businesses",
+  "file": "SGT-website-setup-guide-clinic.pdf"
+ },
+ {
+  "type": "school",
+  "design": "School",
+  "note": "Classic",
+  "family": "Other businesses",
+  "file": "SGT-website-setup-guide-school.pdf"
+ }
+]

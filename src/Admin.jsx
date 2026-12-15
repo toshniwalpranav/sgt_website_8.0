@@ -404,7 +404,7 @@ const SITE_LABELS = { name: 'Full name', email: 'Email', phone: 'Contact number'
 function downloadCsv(list) {
   // a leading = + - @ would run as a formula in Excel, so such text is prefixed (phone numbers are left alone)
   const cell = v => { const s = String(v ?? ''); return `"${(/^[=+\-@]/.test(s) && !/^\+?[\d\s()-]+$/.test(s) ? "'" + s : s).replaceAll('"', '""')}"` }
-  const rows = [['Date', ...Object.values(SITE_LABELS), 'Website', 'Access', 'Status', 'Follow-up date', 'Note'], ...list.map(r => [new Date(r.date).toLocaleString(), ...Object.keys(SITE_LABELS).map(k => r.fields[k]), siteUrl(r), access(r), stageOf(r), r.followUp, r.note])]
+  const rows = [['Date', ...Object.values(SITE_LABELS), 'Website design', 'Website', 'Access', 'Status', 'Follow-up date', 'Note'], ...list.map(r => [new Date(r.date).toLocaleString(), ...Object.keys(SITE_LABELS).map(k => r.fields[k]), r.template || '', siteUrl(r), access(r), stageOf(r), r.followUp, r.note])]
   const url = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }))
   Object.assign(document.createElement('a'), { href: url, download: 'free-website-requests.csv' }).click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
@@ -419,6 +419,63 @@ const uiUrl = r => `${window.location.origin}/ui/${r.code}`
 const Access = ({ r }) => <span className={`fw-tag ${access(r) === 'Live' ? '' : access(r) === 'Offline' ? 'off' : 'none'}`}>{access(r)}</span>
 const withSite = r => ({ ...r, fields: { ...r.fields, website: siteUrl(r) || 'None' } })
 
+// Website designs and their setup guides (PDF), from public/guides/index.json
+let guideList
+const loadGuides = () => (guideList ||= fetch('/guides/index.json').then(r => r.ok ? r.json() : Promise.reject(new Error('The design list could not be loaded.'))).catch(e => { guideList = null; throw e }))
+function useGuides() {
+  const [list, setList] = useState([])
+  useEffect(() => { loadGuides().then(setList, () => {}) }, [])
+  return list
+}
+function DesignGuides() {
+  const [list, setList] = useState(null)
+  const [error, setError] = useState('')
+  useEffect(() => { loadGuides().then(setList, e => setError(e.message)) }, [])
+  if (!list) return <p role="status">{error || 'Loading...'}</p>
+  const groups = list.reduce((g, x) => ({ ...g, [x.family]: [...(g[x.family] || []), x] }), {})
+  return <>
+    <p className="fw-intro">One setup guide (PDF) for each website design. It explains every box of that design only. The guide of the design a customer chose is attached to their email automatically.</p>
+    {Object.entries(groups).map(([fam, items]) => <div key={fam} className="fw-guides">
+      <h3>{fam}</h3>
+      {items.map(x => <div key={x.type} className="fw-guide">
+        <span><b>{x.design}</b><small>{x.note}</small></span>
+        <span className="fw-file">{x.file}</span>
+        <a href={`/guides/${x.file}`} target="_blank" rel="noopener">Open</a>
+        <a className="dl" href={`/guides/${x.file}`} download={x.file}>Download PDF</a>
+      </div>)}
+    </div>)}
+  </>
+}
+
+// the email is written by the server from the request; the admin reads it here before it is sent
+function EmailDraft({ r, onClose, onSent }) {
+  const [m, setM] = useState(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const close = useRef(null)
+  useEffect(() => { api(`admin/website-requests/${r.id}/email`).then(setM, e => setError(e.message)); close.current?.focus() }, [r.id])
+  useEffect(() => { const k = e => e.key === 'Escape' && !busy && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k) }, [busy])
+  const send = () => {
+    setBusy(true); setError('')
+    api(`admin/website-requests/${r.id}/send-email`, 'POST').then(out => onSent(out)).catch(e => { setError(e.message); setBusy(false) })
+  }
+  return (
+    <div className="fw-mail" role="dialog" aria-modal="true" aria-label="Email to send">
+      <div className="fw-mailbox">
+        <header><b>Email ready to send</b><span>Written from the request. Check it, then send.</span>
+          <button className="primary" onClick={send} disabled={!m || busy}>{busy ? 'Sending...' : 'Send email'}</button>
+          <button ref={close} onClick={onClose} disabled={busy}>Cancel</button></header>
+        {error && <p className="danger" role="alert">{error}</p>}
+        {!m ? <p role="status">{error ? '' : 'Writing the email...'}</p> : <>
+          <dl><dt>To</dt><dd>{m.toName} &lt;{m.to}&gt;</dd><dt>Subject</dt><dd><b>{m.subject}</b></dd></dl>
+          <iframe title="Email text" sandbox="" srcDoc={`<!doctype html><html><body style="margin:16px">${m.html}</body></html>`} />
+          {m.file && <p className="fw-att"><i>PDF</i><a href={`/guides/${m.file}`} target="_blank" rel="noopener">{m.file}</a><span>attached</span></p>}
+        </>}
+      </div>
+    </div>
+  )
+}
+
 function WebsiteRequests() {
   const [list, setList] = useState(null)
   const [error, setError] = useState('')
@@ -429,7 +486,8 @@ function WebsiteRequests() {
   const [view, setView] = useState('All requests')
   const [asking, setAsking] = useState('')
   const [note, setNote] = useState({ id: '', text: '' })
-  const [sending, setSending] = useState('')
+  const [mailing, setMailing] = useState(null)
+  const guides = useGuides()
   const load = () => api('admin/website-requests').then(l => { setList(l); setError(''); window.dispatchEvent(new Event('sgt-counts')) }).catch(e => setError(e.message))
   useEffect(() => { load(); const t = setInterval(load, 15000); return () => clearInterval(t) }, [])
   const act = (path, method, body) => api('admin/website-requests/' + path, method, body).then(load).catch(e => setError(e.message))
@@ -441,16 +499,8 @@ function WebsiteRequests() {
     .catch(() => setNote({ id: cur.id, text: 'Select the address and copy it.' }))
   const markSent = () => act(cur.id + '/link', 'PATCH', { sent: true })
   const message = () => `Hello ${cur.fields.name}, please create your free website here: ${uiUrl(cur)}`
-  // The server sends the email itself to the address the user gave in the form
-  const byEmail = () => {
-    const id = cur.id
-    setSending(id)
-    setNote({ id, text: `Sending email to ${cur.fields.email}...` })
-    api(`admin/website-requests/${id}/send-email`, 'POST')
-      .then(r => { setNote({ id, text: `Email sent to ${r.to}.` }); load() })
-      .catch(e => setNote({ id, text: e.message }))
-      .finally(() => setSending(''))
-  }
+  // the server writes the email from the request; the admin checks it, then sends it to the address in the form
+  const byEmail = () => setMailing(cur)
   const byWhatsApp = () => {
     const digits = cur.fields.phone.replace(/\D/g, '')
     window.open(`https://wa.me/${digits.length === 10 ? '91' + digits : digits}?text=${encodeURIComponent(message())}`, '_blank', 'noopener')
@@ -459,6 +509,7 @@ function WebsiteRequests() {
   return (
     <>
       {error && <p className="danger" role="alert">{error}</p>}
+      {mailing && <EmailDraft r={mailing} onClose={() => { setMailing(null); load() }} onSent={out => { const id = mailing.id; setMailing(null); setNote({ id, text: `Email sent to ${out.to}${out.file ? `, with ${out.file} attached` : ''}.` }); load() }} />}
       <div className="fw-stats">
         {Object.entries(VIEWS).map(([k, test]) => <button key={k} aria-pressed={view === k} onClick={() => setView(k)}>{k}<strong>{list.filter(test).length}</strong></button>)}
       </div>
@@ -483,9 +534,9 @@ function WebsiteRequests() {
               {cur.code ? <>
                 <p><a href={uiUrl(cur)} target="_blank" rel="noopener">{uiUrl(cur)}</a></p>
                 <button onClick={() => copy(uiUrl(cur))}>Copy link</button>
-                <button onClick={byEmail} disabled={sending === cur.id}>{sending === cur.id ? 'Sending...' : 'Send by email'}</button>
+                <button className="primary" onClick={byEmail}>Send by email to {cur.fields.email}</button>
                 <button onClick={byWhatsApp}>Send by WhatsApp</button>
-              </> : <p><button onClick={() => act(cur.id + '/link', 'PATCH', {})}>Create link</button></p>}
+              </> : <p><button className="primary" onClick={byEmail}>Send by email to {cur.fields.email}</button> <button onClick={() => act(cur.id + '/link', 'PATCH', {})}>Create link only</button></p>}
               <p role="status">{note.id === cur.id ? note.text : ''}</p>
             </div>}
             {sitePath(cur) && <div className="fw-address">
@@ -496,9 +547,15 @@ function WebsiteRequests() {
               <button onClick={() => act(cur.id + '/access', 'PATCH', { offline: !cur.offline })}>{cur.offline ? 'Restore access' : 'Remove access'}</button>
               <p role="status">{note.id === cur.id ? note.text : ''}{cur.offline ? ' Visitors now see “Website not found”.' : ''}</p>
             </div>}
+            {(() => { const g = guides.find(x => x.type === cur.template); return cur.template && <div className="fw-address fw-design">
+              <b>Website design they chose</b>
+              <p>{g ? <><b>{g.design}</b> · {g.family} · {g.note}</> : cur.template}</p>
+              <a href={`/#/designs/${cur.template}`} target="_blank" rel="noopener">Preview design</a>
+              {g && <a href={`/guides/${g.file}`} target="_blank" rel="noopener">Setup guide (PDF)</a>}
+            </div> })()}
             <dl className="fw-details">
               {Object.entries(SITE_LABELS).map(([k, label]) => <Fragment key={k}><dt>{label}</dt><dd>{cur.fields[k]}</dd></Fragment>)}
-              {cur.template && <><dt>Template</dt><dd>{cur.template}</dd></>}
+              {cur.template && <><dt>Website design</dt><dd>{guides.find(x => x.type === cur.template)?.design || cur.template}</dd></>}
             </dl>
             <p><button onClick={() => { window.location.href = 'mailto:' + encodeURI(cur.fields.email) }}>Reply by email</button> <button className="danger" onClick={() => setAsking(cur.id)}>Delete permanently</button></p>
             {asking === cur.id && <div className="fw-confirm" role="alert">
@@ -628,7 +685,7 @@ const shrink = async file => {
 // side menu: groups, icons (outline paths) and which tabs show a "new" count
 const MENU = [
   ['Requests', [['Enquiries', 'M3 5h18v14H3zM3 7l9 6 9-6'], ['Free Website Requests', 'M3 4h18v16H3zM3 9h18M7 14h6'], ['Careers', 'M3 7h18v13H3zM9 7V4h6v3M3 12h18']]],
-  ['Website', [['Pages', 'M6 3h9l4 4v14H6zM9 12h7M9 16h7'], ['View website', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18']]],
+  ['Website', [['Pages', 'M6 3h9l4 4v14H6zM9 12h7M9 16h7'], ['Design guides', 'M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5'], ['View website', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18']]],
   ['Team', [['Admins', 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21c0-8 14-8 14 0M17 4a4 4 0 0 1 0 7M18 15c3 0 4 3 4 6']]]
 ]
 // company card at the top of the side menu: greeting, date and a short "waiting for you" summary
@@ -726,6 +783,7 @@ export default function Admin() {
         </div>}
         {tab === 'Enquiries' && <Leads />}
         {tab === 'Free Website Requests' && <WebsiteRequests />}
+        {tab === 'Design guides' && <DesignGuides />}
         {tab === 'Careers' && <Careers />}
         {tab === 'Pages' && <>
           <div>{Object.keys(PAGES).map(p => <button key={p} className={p === page ? 'chip on' : 'chip'} onClick={() => setPage(p)}>{p}</button>)}</div>

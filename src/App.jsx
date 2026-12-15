@@ -3,12 +3,13 @@ import '@fontsource/chakra-petch/latin-700.css'
 import logo from './assets/logo.jpg?inline'
 import { COMPANY, STEPS, SERVICES, WHY, INDUSTRIES, FAQS, ROTATING, JOBS, JOB_DEPARTMENTS, JOB_TYPES, JOB_MODES, PERKS, HIRING_STEPS, GALLERY, GALLERY_CATS, SETTINGS, TECH_GROUPS, TECH_PRESETS } from './data'
 import { isoDate, hiddenReason } from './dates'
+import Designs, { pickedDesign } from './Designs'
 
 // Paste your Formspree form ID here (from https://formspree.io/f/XXXXXXX)
 
 const NAV = [
   ['book', 'Book a Call'],
-  ['website', 'Create Free Website'],
+  ['designs', 'Create Free Website'], // opens Website Designs first; Apply now leads to the request form
   ['gallery', 'Gallery'],
   ['careers', 'Careers'],
   ['faq', 'FAQ'],
@@ -91,7 +92,7 @@ function Reveal({ children, className = '', delay = 0 }) {
 }
 
 /* Tiny hash router: Careers and FAQ are their own pages (#/careers, #/faq), everything else is the home page */
-const PAGES = ['careers', 'faq', 'admin', 'book', 'gallery', 'website']
+const PAGES = ['careers', 'faq', 'admin', 'book', 'gallery', 'website', 'designs']
 const pageFromHash = () => {
   const m = window.location.hash.match(/^#\/(\w+)/)
   return m && PAGES.includes(m[1]) ? m[1] : 'home'
@@ -338,7 +339,7 @@ function Header({ theme, toggleTheme, active }) {
         <nav className={`links ${open ? 'open' : ''}`} aria-label="Main">
           {NAV.map(([id, label]) => (id === 'admin' && COMPANY.adminUrl
             ? <a key={id} href={COMPANY.adminUrl} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>{label}</a>
-            : <a key={id} href={PAGES.includes(id) ? `#/${id}` : `#${id}`} className={active === id ? 'active' : ''} onClick={e => { e.preventDefault(); jump(id) }}>{id === 'website' && <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H8a2.5 2.5 0 1 1 0-5c3 0 4 5 4 5zM12 7h4a2.5 2.5 0 1 0 0-5c-3 0-4 5-4 5z" /></svg>}{label}</a>
+            : <a key={id} href={PAGES.includes(id) ? `#/${id}` : `#${id}`} className={active === id ? 'active' : ''} onClick={e => { e.preventDefault(); jump(id) }}>{id === 'designs' && <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H8a2.5 2.5 0 1 1 0-5c3 0 4 5 4 5zM12 7h4a2.5 2.5 0 1 0 0-5c-3 0-4 5-4 5z" /></svg>}{label}</a>
           ))}
         </nav>
         <div className="nav-tools">
@@ -881,8 +882,31 @@ const SITE_FIELDS = [
 ]
 const newId = () => crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`
 const readDraft = () => {
-  try { const d = JSON.parse(localStorage.getItem(SITE_DRAFT)); if (d?.id && d.fields) return d } catch {}
-  return { id: newId(), fields: {} }
+  let d = null
+  try { d = JSON.parse(localStorage.getItem(SITE_DRAFT)) } catch {}
+  if (!d?.id || !d.fields) d = { id: newId(), fields: {} }
+  return { ...d, template: pickedDesign.get() || d.template || '' } // a design picked on Website Designs wins
+}
+// the list of designs for the dropdown: same names and groups as the Website Designs page
+let designList
+const loadDesignList = () => (designList ||= fetch('/guides/index.json').then(r => r.ok ? r.json() : Promise.reject()).catch(e => { designList = null; throw e }))
+function DesignPicker({ value, onChange, error }) {
+  const [list, setList] = useState(null)
+  useEffect(() => { loadDesignList().then(setList, () => setList([])) }, [])
+  const groups = (list || []).reduce((g, x) => ({ ...g, [x.family]: [...(g[x.family] || []), x] }), {})
+  const cur = (list || []).find(x => x.type === value)
+  return (
+    <div className="field wide">
+      <label htmlFor="w-template">Choose your website design</label>
+      <select id="w-template" value={value} onChange={e => { pickedDesign.set(e.target.value); onChange(e.target.value) }} required aria-invalid={!!error} disabled={!list}>
+        <option value="">{list ? 'Select a design' : 'Loading designs...'}</option>
+        {Object.entries(groups).map(([fam, items]) => <optgroup key={fam} label={fam}>{items.map(x => <option key={x.type} value={x.type}>{x.design} · {x.note}</option>)}</optgroup>)}
+      </select>
+      <small className="hint">{cur ? <>{cur.family}. <a href={`#/designs/${cur.type}`}>Preview this design</a></> : <a href="#/designs">See all website designs</a>}</small>
+      {list && !list.length && <small className="err">The designs could not be loaded. Please refresh the page.</small>}
+      {error && <small className="err">{error}</small>}
+    </div>
+  )
 }
 
 function FreeWebsite() {
@@ -906,6 +930,7 @@ function FreeWebsite() {
     SITE_FIELDS.forEach(([k, label]) => { if (!(f[k] || '').trim()) er[k] = `Please enter: ${label.toLowerCase()}.` })
     if (!er.email && !/^\S+@\S+\.\S+$/.test(f.email.trim())) er.email = 'Please enter a valid email address.'
     if (!er.phone && !/^\+?\d{7,15}$/.test(f.phone.replace(/[\s()-]/g, ''))) er.phone = 'Please enter a valid contact number.'
+    if (!draft.template) er.template = 'Please choose a website design.'
     setErrors(er)
     const first = Object.keys(er)[0]
     if (first) return document.getElementById(`w-${first}`)?.focus()
@@ -914,7 +939,7 @@ function FreeWebsite() {
       const res = await fetch('/api/website-requests', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(draft) })
       const json = await res.json().catch(() => ({}))
       if (!res.ok || !json.ok) throw new Error(json.error || '')
-      try { localStorage.removeItem(SITE_DRAFT) } catch {}
+      try { localStorage.removeItem(SITE_DRAFT); sessionStorage.removeItem('sgt-design') } catch {}
       setState('ok'); burstAtCenter()
     } catch (x) {
       setProblem(x.message); setState('error')
@@ -948,6 +973,7 @@ function FreeWebsite() {
                   </div>
                 )
               })}
+              <DesignPicker value={draft.template || ''} onChange={t => setDraft(d => ({ ...d, template: t }))} error={errors.template} />
             </div>
             <button className="btn" type="submit" disabled={state === 'sending'}>{state === 'sending' ? 'Sending...' : 'Send my request'}</button>
             {state === 'error' && (
@@ -1617,6 +1643,7 @@ export default function App() {
       {page === 'admin' && <main className="subpage"><Admin /></main>}
       {page === 'book' && <main className="subpage"><BookCall /></main>}
       {page === 'website' && <main className="subpage"><FreeWebsite /></main>}
+      {page === 'designs' && <main className="subpage"><Designs onApply={() => openPage('website')} /></main>}
       {page === 'gallery' && <main className="subpage"><Gallery /></main>}
       {page === 'home' && (
         <main>

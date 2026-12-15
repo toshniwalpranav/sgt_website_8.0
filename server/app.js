@@ -1,4 +1,4 @@
-import { css, siteHtml } from '../public/builder/render.js'
+import { css, siteHtml, designs, fontsUrl } from '../public/builder/render.js'
 import express from 'express'
 import fs from 'node:fs'
 import crypto from 'node:crypto'
@@ -129,20 +129,27 @@ const limit = (name, max) => (req, res, next) => {
 }
 // Registered before the shared data is loaded: saving a request does not depend on it.
 const REQUEST_FIELDS = { name: 100, email: 150, phone: 20, business_name: 150, address: 500, business_details: 2000, website_details: 3000 }
-const SITE_TYPES = ['business', 'shop', 'portfolio', 'restaurant', 'clinic', 'school']
+const SITE_TYPES = ['business', 'shop', 'portfolio', 'restaurant', 'clinic', 'school', ...Object.keys(designs)]
+// website designs: names shown to customers and the setup guide (PDF) of each design, in public/guides
+const FAMILY = { ca: 'CA & tax firm', fa: 'Clothing brand', hw: 'Hardware store', lw: 'Law firm / Advocate', nw: 'News / Newspaper' }
+const designName = t => designs[t]?.name || (t ? t[0].toUpperCase() + t.slice(1) : '')
+const designFamily = t => FAMILY[designs[t]?.family] || 'Other businesses'
+const guideFile = t => `SGT-website-setup-guide-${designName(t).toLowerCase().replace(/[^a-z0-9]+/g, '-')}.pdf`
 // private UI link code: 6 characters without look-alikes such as 0/o and 1/l
 const CODE = 'abcdefghjkmnpqrstuvwxyz23456789'
 const newCode = () => Array.from({ length: 6 }, () => CODE[crypto.randomInt(CODE.length)]).join('')
 const byCode = async code => (await listRequests()).find(r => r.code === code)
 
 app.post('/api/website-requests', limit('website', 10), async (req, res) => {
-  const { id, fields } = req.body || {}
+  const { id, fields, template } = req.body || {}
   const clean = Object.fromEntries(Object.entries(REQUEST_FIELDS).map(([k, n]) => [k, text(fields?.[k], n).trim()]))
+  if (!SITE_TYPES.includes(template)) return res.status(400).json({ error: 'Please choose a website design.' })
   if (!validId(String(id)) || String(id).length < 10 || Object.values(clean).some(v => !v) || !/^\S+@\S+\.\S+$/.test(clean.email) || !/^\+?\d{7,15}$/.test(clean.phone.replace(/[\s()-]/g, '')))
     return res.status(400).json({ error: 'Please fill in every field correctly.' })
   try {
     const old = await getRequest(id) // the same request sent again keeps its status, note and link
-    await putRequest({ done: false, note: '', ...old, id, code: old?.code || newCode(), date: old?.date || new Date().toISOString(), fields: clean })
+    if (old?.site) return res.json({ ok: true }) // the website is already made: keep it as it is
+    await putRequest({ done: false, note: '', ...old, id, code: old?.code || newCode(), date: old?.date || new Date().toISOString(), fields: clean, template })
     res.json({ ok: true })
   } catch (e) { console.error(e); res.status(500).json({ error: 'We could not save it just now.' }) }
 })
@@ -152,7 +159,8 @@ app.get('/api/ui/:code', limit('ui', 60), async (req, res) => {
   try {
     const r = await byCode(req.params.code)
     if (!r) return res.status(404).json({ error: badLink })
-    res.json({ name: r.fields.business_name, path: r.site || '' })
+    const f = r.fields
+    res.json({ name: f.business_name, path: r.site || '', template: SITE_TYPES.includes(r.template) ? r.template : '', fields: { business_name: f.business_name, email: f.email, phone: f.phone, address: f.address } })
   } catch (e) { console.error(e); res.status(500).json({ error: 'Please try again.' }) }
 })
 app.post('/api/ui/:code', limit('site', 10), async (req, res) => {
@@ -162,13 +170,14 @@ app.post('/api/ui/:code', limit('site', 10), async (req, res) => {
     const r = await byCode(req.params.code)
     if (!r) return res.status(404).json({ error: badLink })
     if (r.site) return res.status(409).json({ error: 'A website was already created with this link.' })
+    if (r.template && SITE_TYPES.includes(r.template) && type !== r.template) return res.status(400).json({ error: 'This link is for the ' + designName(r.template) + ' design.' })
     const base = text(data.name, 100).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'site'
     // short name first; add -2, -3 ... only when it is already used
     let id = base
     for (let n = 2; await getSite(id); n++) id = `${base}-${n}`
     const path = `/s/${id}`
     const title = text(data.name, 100).replace(/[<>&]/g, '') || 'Website'
-    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;700&family=Sora:wght@700&display=swap"><style>*{box-sizing:border-box}body{margin:0}${css}</style></head><body>${siteHtml(data, type)}</body></html>`
+    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title><link rel="stylesheet" href="${fontsUrl.replaceAll('&', '&amp;')}"><style>*{box-sizing:border-box}body{margin:0}${css}</style></head><body>${siteHtml(data, type)}</body></html>`
     await putSite(id, html)
     try {
       await putRequest({ ...r, site: path, template: type, offline: false })
@@ -176,7 +185,7 @@ app.post('/api/ui/:code', limit('site', 10), async (req, res) => {
     res.json({ path })
   } catch (e) { console.error(e); res.status(500).json({ error: 'We could not publish it just now.' }) }
 })
-// the private link shows the template editor
+// the private link shows the website editor
 app.get('/ui/:code', (req, res) => res.sendFile(here('../dist/builder/index.html')))
 app.get(['/s/:id', '/api/s/:id'], async (req, res) => { // /api/s/ keeps older links working
   res.set('Cache-Control', 'no-store') // so Remove access works at once
@@ -298,7 +307,7 @@ app.patch('/api/admin/website-requests/:id/link', async (req, res) => {
     await putRequest(r); res.json({})
   } catch (e) { console.error(e); res.status(500).json({ error: 'Could not save. Please try again.' }) }
 })
-// Send the private UI link straight to the email address the user gave in the form.
+// Email with the private edit link, written from the request. The admin sees it first (GET), then sends it (POST).
 // Uses a Gmail account: set GMAIL_USER and GMAIL_APP_PASSWORD in Vercel > Settings > Environment Variables.
 let mailer
 const getMailer = () => mailer ||= nodemailer.createTransport({
@@ -306,34 +315,56 @@ const getMailer = () => mailer ||= nodemailer.createTransport({
   auth: { user: process.env.GMAIL_USER, pass: String(process.env.GMAIL_APP_PASSWORD || '').replace(/\s/g, '') },
 })
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+const COMPANY = 'Shree Gajanan Technologies'
+function draftMail(r, origin) {
+  const f = r.fields, t = SITE_TYPES.includes(r.template) ? r.template : ''
+  const edit = `${origin}/ui/${r.code}`, view = t ? `${origin}/#/designs/${t}` : ''
+  const d = t ? `${designName(t)} design` : 'website'
+  const file = t ? guideFile(t) : ''
+  const btn = (href, label, solid) => `<a href="${href}" style="display:inline-block;margin:4px 8px 4px 0;padding:11px 20px;border-radius:6px;font-weight:700;text-decoration:none;${solid ? 'background:#1a56db;color:#fff' : 'border:1.5px solid #1a56db;color:#1a56db'}">${label}</a>`
+  const subject = `Your free website link: ${f.business_name}`
+  const html = `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#222;max-width:600px">
+<p>Hello ${esc(f.name)},</p>
+<p>Thank you for choosing ${COMPANY} for the website of <b>${esc(f.business_name)}</b>.${t ? ` You picked the <b>${esc(d)}</b> (${esc(designFamily(t))}).` : ''}</p>
+<p>${view ? btn(view, 'View your design') : ''}${btn(edit, 'Edit your website', true)}</p>
+<p><b>How it works:</b> press <b>Edit your website</b>. ${t ? `The ${esc(d)} opens with your details already in it.` : 'Choose a design and fill in your details.'} Fill in the boxes, press <b>Preview my website</b> to check, then <b>Final submit</b>. Your website address appears straight away.</p>
+${file ? `<p>The attached PDF explains every box of the ${esc(d)}.</p>` : ''}
+<p style="margin-bottom:4px">The details we have:</p>
+<table style="border-collapse:collapse;font-size:14px"><tr><td style="color:#666;padding:2px 14px 2px 0">Business</td><td>${esc(f.business_name)}</td></tr><tr><td style="color:#666;padding:2px 14px 2px 0">Phone</td><td>${esc(f.phone)}</td></tr><tr><td style="color:#666;padding:2px 14px 2px 0">Address</td><td>${esc(f.address)}</td></tr></table>
+<p>Your link is private: <a href="${edit}">${edit}</a><br>Please do not share it.</p>
+<p>Thank you,<br>${COMPANY}</p></div>`
+  const textBody = `Hello ${f.name},\n\nThank you for choosing ${COMPANY} for the website of ${f.business_name}.${t ? ` You picked the ${d} (${designFamily(t)}).` : ''}\n\n${view ? `View your design: ${view}\n` : ''}Edit your website: ${edit}\n\nFill in the boxes, press Preview my website to check, then Final submit. Your website address appears straight away.\n${file ? `The attached PDF explains every box of the ${d}.\n` : ''}\nYour link is private. Please do not share it.\n\nThank you,\n${COMPANY}`
+  return { to: f.email, toName: f.name, subject, html, text: textBody, file, design: t ? designName(t) : '' }
+}
+const origin = req => `${req.protocol}://${req.get('host')}`
+async function mailRequest(req, res) {
+  const r = validId(req.params.id) && await getRequest(req.params.id)
+  if (!r) { res.status(404).json({ error: 'Request not found.' }); return null }
+  if (r.site) { bad(res, 'This user has already created their website.'); return null }
+  if (!/^\S+@\S+\.\S+$/.test(r.fields?.email || '')) { bad(res, 'This request has no valid email address.'); return null }
+  return r
+}
+app.get('/api/admin/website-requests/:id/email', async (req, res) => {
+  try {
+    const r = await mailRequest(req, res); if (!r) return
+    if (!r.code) { r.code = newCode(); await putRequest(r) } // the link in the draft must be the one that is sent
+    res.json(draftMail(r, origin(req)))
+  } catch (e) { console.error(e); res.status(500).json({ error: 'Could not prepare the email.' }) }
+})
 app.post('/api/admin/website-requests/:id/send-email', limit('mail', 30), async (req, res) => {
   if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD)
     return res.status(500).json({ error: 'Email is not set up on the server. Add GMAIL_USER and GMAIL_APP_PASSWORD in Vercel.' })
   try {
-    const r = validId(req.params.id) && await getRequest(req.params.id)
-    if (!r) return res.status(404).json({ error: 'Request not found.' })
-    if (r.site) return bad(res, 'This user has already created their website.')
-    if (!/^\S+@\S+\.\S+$/.test(r.fields?.email || '')) return bad(res, 'This request has no valid email address.')
+    const r = await mailRequest(req, res); if (!r) return
     r.code ||= newCode()
-    const link = `${req.protocol}://${req.get('host')}/ui/${r.code}`
-    const { name, business_name: business, email } = r.fields
-    await getMailer().sendMail({
-      from: `"Shree Gajanan Technologies" <${process.env.GMAIL_USER}>`,
-      to: email,
-      subject: 'Your free website link',
-      text: `Hello ${name},\n\nThank you for your request. Create your free website for ${business} here:\n${link}\n\nThis link is private, please do not share it.\n\nThank you,\nShree Gajanan Technologies`,
-      html: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#222">
-<p>Hello ${esc(name)},</p>
-<p>Thank you for your request. Create your free website for <b>${esc(business)}</b> here:</p>
-<p><a href="${link}" style="display:inline-block;background:#1a56db;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none">Create my website</a></p>
-<p>Or open this link: <a href="${link}">${link}</a></p>
-<p style="color:#666;font-size:13px">This link is private, please do not share it.</p>
-<p>Thank you,<br>Shree Gajanan Technologies</p></div>`,
-    })
+    const m = draftMail(r, origin(req))
+    const pdf = m.file && here(`../public/guides/${m.file}`)
+    const attachments = !m.file ? [] : [{ filename: m.file, contentType: 'application/pdf', path: fs.existsSync(pdf) ? pdf : `${origin(req)}/guides/${m.file}` }]
+    await getMailer().sendMail({ from: `"${COMPANY}" <${process.env.GMAIL_USER}>`, to: m.to, subject: m.subject, text: m.text, html: m.html, attachments })
     r.sent = true
     r.sentAt = new Date().toISOString()
     await putRequest(r)
-    res.json({ ok: true, to: email })
+    res.json({ ok: true, to: m.to, file: m.file })
   } catch (e) {
     console.error('send-email failed:', e)
     const login = e?.code === 'EAUTH' || e?.responseCode === 535
