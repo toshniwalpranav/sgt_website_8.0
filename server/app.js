@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 const here = p => fileURLToPath(new URL(p, import.meta.url))
 import { neon } from '@neondatabase/serverless'
+import nodemailer from 'nodemailer'
 import { ADMIN_HASH } from './admin.js'
 
 // Local: data is kept in server/db.json. On Vercel: in Postgres (DATABASE_URL).
@@ -296,6 +297,48 @@ app.patch('/api/admin/website-requests/:id/link', async (req, res) => {
     r.sent = !!req.body?.sent || !!r.sent
     await putRequest(r); res.json({})
   } catch (e) { console.error(e); res.status(500).json({ error: 'Could not save. Please try again.' }) }
+})
+// Send the private UI link straight to the email address the user gave in the form.
+// Uses a Gmail account: set GMAIL_USER and GMAIL_APP_PASSWORD in Vercel > Settings > Environment Variables.
+let mailer
+const getMailer = () => mailer ||= nodemailer.createTransport({
+  service: 'gmail',
+  auth: { user: process.env.GMAIL_USER, pass: String(process.env.GMAIL_APP_PASSWORD || '').replace(/\s/g, '') },
+})
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+app.post('/api/admin/website-requests/:id/send-email', limit('mail', 30), async (req, res) => {
+  if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD)
+    return res.status(500).json({ error: 'Email is not set up on the server. Add GMAIL_USER and GMAIL_APP_PASSWORD in Vercel.' })
+  try {
+    const r = validId(req.params.id) && await getRequest(req.params.id)
+    if (!r) return res.status(404).json({ error: 'Request not found.' })
+    if (r.site) return bad(res, 'This user has already created their website.')
+    if (!/^\S+@\S+\.\S+$/.test(r.fields?.email || '')) return bad(res, 'This request has no valid email address.')
+    r.code ||= newCode()
+    const link = `${req.protocol}://${req.get('host')}/ui/${r.code}`
+    const { name, business_name: business, email } = r.fields
+    await getMailer().sendMail({
+      from: `"Shree Gajanan Technologies" <${process.env.GMAIL_USER}>`,
+      to: email,
+      subject: 'Your free website link',
+      text: `Hello ${name},\n\nThank you for your request. Create your free website for ${business} here:\n${link}\n\nThis link is private, please do not share it.\n\nThank you,\nShree Gajanan Technologies`,
+      html: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#222">
+<p>Hello ${esc(name)},</p>
+<p>Thank you for your request. Create your free website for <b>${esc(business)}</b> here:</p>
+<p><a href="${link}" style="display:inline-block;background:#1a56db;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none">Create my website</a></p>
+<p>Or open this link: <a href="${link}">${link}</a></p>
+<p style="color:#666;font-size:13px">This link is private, please do not share it.</p>
+<p>Thank you,<br>Shree Gajanan Technologies</p></div>`,
+    })
+    r.sent = true
+    r.sentAt = new Date().toISOString()
+    await putRequest(r)
+    res.json({ ok: true, to: email })
+  } catch (e) {
+    console.error('send-email failed:', e)
+    const login = e?.code === 'EAUTH' || e?.responseCode === 535
+    res.status(500).json({ error: login ? 'Gmail rejected the login. Check GMAIL_USER and GMAIL_APP_PASSWORD in Vercel.' : 'Could not send the email. Please try again.' })
+  }
 })
 app.delete('/api/admin/website-requests/:id', async (req, res) => {
   if (!validId(req.params.id)) return bad(res, 'Invalid request.')

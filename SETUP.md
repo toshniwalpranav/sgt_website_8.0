@@ -11,3 +11,15 @@
 
 Vacancies are in Admin > Careers and appear on the Careers page (#/careers).
 Removing, hiding or moving a block publishes at once. Text edits need "Save and publish".
+
+## Send free website link by email (Gmail)
+
+Admin > Free websites > Send by email now sends the private link straight to the email the user entered in the form.
+
+1. Use a Gmail account for the website and turn on 2-Step Verification (myaccount.google.com > Security).
+2. Open myaccount.google.com/apppasswords, create an App Password named "SGT website", copy the 16-character code.
+3. Vercel > project > Settings > Environment Variables, add (for Production, Preview and Development):
+   GMAIL_USER = the Gmail address
+   GMAIL_APP_PASSWORD = the 16-character code
+4. Deployments > latest > Redeploy.
+Never put the App Password in the code or on GitHub. Gmail allows about 500 emails a day.

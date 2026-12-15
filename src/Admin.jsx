@@ -429,6 +429,7 @@ function WebsiteRequests() {
   const [view, setView] = useState('All requests')
   const [asking, setAsking] = useState('')
   const [note, setNote] = useState({ id: '', text: '' })
+  const [sending, setSending] = useState('')
   const load = () => api('admin/website-requests').then(l => { setList(l); setError(''); window.dispatchEvent(new Event('sgt-counts')) }).catch(e => setError(e.message))
   useEffect(() => { load(); const t = setInterval(load, 15000); return () => clearInterval(t) }, [])
   const act = (path, method, body) => api('admin/website-requests/' + path, method, body).then(load).catch(e => setError(e.message))
@@ -440,9 +441,15 @@ function WebsiteRequests() {
     .catch(() => setNote({ id: cur.id, text: 'Select the address and copy it.' }))
   const markSent = () => act(cur.id + '/link', 'PATCH', { sent: true })
   const message = () => `Hello ${cur.fields.name}, please create your free website here: ${uiUrl(cur)}`
+  // The server sends the email itself to the address the user gave in the form
   const byEmail = () => {
-    window.location.href = `mailto:${encodeURI(cur.fields.email)}?subject=${encodeURIComponent('Your free website link')}&body=${encodeURIComponent(message())}`
-    markSent()
+    const id = cur.id
+    setSending(id)
+    setNote({ id, text: `Sending email to ${cur.fields.email}...` })
+    api(`admin/website-requests/${id}/send-email`, 'POST')
+      .then(r => { setNote({ id, text: `Email sent to ${r.to}.` }); load() })
+      .catch(e => setNote({ id, text: e.message }))
+      .finally(() => setSending(''))
   }
   const byWhatsApp = () => {
     const digits = cur.fields.phone.replace(/\D/g, '')
@@ -476,7 +483,7 @@ function WebsiteRequests() {
               {cur.code ? <>
                 <p><a href={uiUrl(cur)} target="_blank" rel="noopener">{uiUrl(cur)}</a></p>
                 <button onClick={() => copy(uiUrl(cur))}>Copy link</button>
-                <button onClick={byEmail}>Send by email</button>
+                <button onClick={byEmail} disabled={sending === cur.id}>{sending === cur.id ? 'Sending...' : 'Send by email'}</button>
                 <button onClick={byWhatsApp}>Send by WhatsApp</button>
               </> : <p><button onClick={() => act(cur.id + '/link', 'PATCH', {})}>Create link</button></p>}
               <p role="status">{note.id === cur.id ? note.text : ''}</p>
