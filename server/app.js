@@ -327,13 +327,14 @@ function draftMail(r, origin) {
 <p>Hello ${esc(f.name)},</p>
 <p>Thank you for choosing ${COMPANY} for the website of <b>${esc(f.business_name)}</b>.${t ? ` You picked the <b>${esc(d)}</b> (${esc(designFamily(t))}).` : ''}</p>
 <p>${view ? btn(view, 'View your design') : ''}${btn(edit, 'Edit your website', true)}</p>
+<p style="background:#fff4d6;border-radius:6px;padding:10px 12px"><b>Please open the Edit your website link on a laptop or computer</b> to customise your website. The editor needs a bigger screen; a phone is fine for viewing your design.</p>
 <p><b>How it works:</b> press <b>Edit your website</b>. ${t ? `The ${esc(d)} opens with your details already in it.` : 'Choose a design and fill in your details.'} Fill in the boxes, press <b>Preview my website</b> to check, then <b>Final submit</b>. Your website address appears straight away.</p>
 ${file ? `<p>The attached PDF explains every box of the ${esc(d)}.</p>` : ''}
 <p style="margin-bottom:4px">The details we have:</p>
 <table style="border-collapse:collapse;font-size:14px"><tr><td style="color:#666;padding:2px 14px 2px 0">Business</td><td>${esc(f.business_name)}</td></tr><tr><td style="color:#666;padding:2px 14px 2px 0">Phone</td><td>${esc(f.phone)}</td></tr><tr><td style="color:#666;padding:2px 14px 2px 0">Address</td><td>${esc(f.address)}</td></tr></table>
 <p>Your link is private: <a href="${edit}">${edit}</a><br>Please do not share it.</p>
 <p>Thank you,<br>${COMPANY}</p></div>`
-  const textBody = `Hello ${f.name},\n\nThank you for choosing ${COMPANY} for the website of ${f.business_name}.${t ? ` You picked the ${d} (${designFamily(t)}).` : ''}\n\n${view ? `View your design: ${view}\n` : ''}Edit your website: ${edit}\n\nFill in the boxes, press Preview my website to check, then Final submit. Your website address appears straight away.\n${file ? `The attached PDF explains every box of the ${d}.\n` : ''}\nYour link is private. Please do not share it.\n\nThank you,\n${COMPANY}`
+  const textBody = `Hello ${f.name},\n\nThank you for choosing ${COMPANY} for the website of ${f.business_name}.${t ? ` You picked the ${d} (${designFamily(t)}).` : ''}\n\n${view ? `View your design: ${view}\n` : ''}Edit your website: ${edit}\n\nPlease open the Edit your website link on a laptop or computer to customise your website. The editor needs a bigger screen; a phone is fine for viewing your design.\n\nFill in the boxes, press Preview my website to check, then Final submit. Your website address appears straight away.\n${file ? `The attached PDF explains every box of the ${d}.\n` : ''}\nYour link is private. Please do not share it.\n\nThank you,\n${COMPANY}`
   return { to: f.email, toName: f.name, subject, html, text: textBody, file, design: t ? designName(t) : '' }
 }
 const origin = req => `${req.protocol}://${req.get('host')}`

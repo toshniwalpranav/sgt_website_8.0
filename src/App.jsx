@@ -222,6 +222,7 @@ function burst(x, y, n = 22) {
 const burstAtCenter = () => burst(window.innerWidth / 2, window.innerHeight / 2.4, 60)
 
 // One global listener: ripple on every button/link-button, magnetic pull on .btn
+const STILL = 'form,#website,#designs,.dz-modal'
 function useClickFx() {
   useEffect(() => {
     const onDown = e => {
@@ -237,7 +238,9 @@ function useClickFx() {
     }
     const onMove = e => {
       if (reduceMotion()) return
+      // buttons in forms, on Website Designs and in the design preview stay still, so they are easy to press
       document.querySelectorAll('.btn:not(.sm):not(:disabled)').forEach(b => {
+        if (b.closest(STILL)) return
         const r = b.getBoundingClientRect()
         const cx = r.left + r.width / 2, cy = r.top + r.height / 2
         const dx = e.clientX - cx, dy = e.clientY - cy
@@ -1020,7 +1023,7 @@ function FAQ() {
 }
 
 /* ---------- contact ---------- */
-const EMPTY = { name: '', email: '', message: '', _gotcha: '' }
+const EMPTY = { name: '', email: '', phone: '', message: '', _gotcha: '' }
 
 function Contact({ service, setService, prefill, clearPrefill }) {
   const [f, setF] = useState(EMPTY)
@@ -1038,6 +1041,7 @@ function Contact({ service, setService, prefill, clearPrefill }) {
     const er = {}
     if (f.name.trim().length < 2) er.name = 'Please enter your name.'
     if (!/^\S+@\S+\.\S+$/.test(f.email)) er.email = 'Please enter a valid email address.'
+    if (!/^\+?\d{7,15}$/.test(f.phone.replace(/[\s()-]/g, ''))) er.phone = 'Please enter a valid phone number.'
     if (f.message.trim().length < 10) er.message = 'Please tell us a little more (at least 10 characters).'
     return er
   }
@@ -1049,7 +1053,7 @@ function Contact({ service, setService, prefill, clearPrefill }) {
     if (Object.keys(er).length) return
     if (f._gotcha) { setState('ok'); return } // bots
     setState('sending')
-    const ok = await sendToServer({ name: f.name, email: f.email, message: f.message, service, _subject: 'New enquiry' })
+    const ok = await sendToServer({ name: f.name, email: f.email, phone: f.phone.trim(), message: f.message, service, _subject: 'New enquiry' })
     setState(ok ? 'ok' : 'error')
     if (ok) { setF(EMPTY); burstAtCenter() }
   }
@@ -1088,6 +1092,11 @@ function Contact({ service, setService, prefill, clearPrefill }) {
               <label htmlFor="email">Email</label>
               <input id="email" type="email" value={f.email} onChange={set('email')} aria-invalid={!!errors.email} />
               {errors.email && <small className="err">{errors.email}</small>}
+            </div>
+            <div className="field">
+              <label htmlFor="phone">Phone number</label>
+              <input id="phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={20} placeholder="e.g. 98765 43210" value={f.phone} onChange={set('phone')} aria-invalid={!!errors.phone} />
+              {errors.phone && <small className="err">{errors.phone}</small>}
             </div>
             <div className="field">
               <label htmlFor="service">Service needed</label>

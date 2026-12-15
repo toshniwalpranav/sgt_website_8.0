@@ -336,6 +336,12 @@ function Progress({ item, save, onApplied }) {
 
 const newest = list => [...list].sort((a, b) => b.date.localeCompare(a.date))
 
+// enquiry details: clear labels, contact details first; phone can be called or messaged on WhatsApp
+const LEAD_LABELS = { name: 'Name', email: 'Email', phone: 'Phone', service: 'Service needed', message: 'Message' }
+const LEAD_ORDER = ['name', 'email', 'phone']
+const leadFields = f => Object.entries(f).filter(([, v]) => v).sort(([a], [b]) => (LEAD_ORDER.indexOf(a) + 1 || 99) - (LEAD_ORDER.indexOf(b) + 1 || 99))
+const telOf = p => { const d = String(p || '').replace(/[^\d+]/g, ''); return d.replace(/\D/g, '').length >= 7 ? d : '' }
+const waOf = p => { const d = String(p || '').replace(/\D/g, ''); return d.length >= 10 ? `https://wa.me/${d.length === 10 ? '91' + d : d}` : '' }
 function Leads({ jobs, openings }) {
   const [list, setList] = useState(null)
   const [error, setError] = useState('')
@@ -375,11 +381,13 @@ function Leads({ jobs, openings }) {
                 <button onClick={() => onePdf(jobs ? 'Job application' : 'Enquiry', cur, typeOf).catch(() => setError('The PDF could not be made.'))}>Download this as PDF</button>
                 {cur.resume && <a href={`/api/admin/leads/${cur.id}/resume`} download>Download resume</a>}
                 {cur.fields.email && <a href={'mailto:' + encodeURI(cur.fields.email)}>Reply by email</a>}
+                {telOf(cur.fields.phone) && <a href={'tel:' + telOf(cur.fields.phone)}>Call {cur.fields.phone}</a>}
+                {waOf(cur.fields.phone) && <a href={waOf(cur.fields.phone)} target="_blank" rel="noopener">WhatsApp</a>}
                 {jobs && <button onClick={() => act(cur.id, 'PATCH', { done: !cur.done })}>{cur.done ? 'Reopen' : 'Mark done'}</button>}
                 <button className="danger" onClick={() => confirm(`Delete this ${what}?`) && act(cur.id, 'DELETE')}>Delete</button>
               </Menu>
             </div>
-            {Object.entries(cur.fields).map(([k, v]) => v && <p key={k} style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}><b>{k.replaceAll('_', ' ')}:</b> {v}</p>)}
+            {leadFields(cur.fields).map(([k, v]) => <p key={k} style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}><b>{LEAD_LABELS[k] || k.replaceAll('_', ' ')}:</b> {k === 'phone' && telOf(v) ? <a href={'tel:' + telOf(v)}>{v}</a> : v}</p>)}
             {cur.resume && <div className="resume">
               <span><b>{cur.resume.name}</b><br />{Math.ceil(cur.resume.size / 1024)} KB · uploaded by applicant</span>
             </div>}

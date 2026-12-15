@@ -267,6 +267,8 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--muted);font-s
 .btn{transform:translate(var(--tx,0),var(--ty,0));transition:background .2s,transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s}
 .btn:hover{transform:translate(var(--tx,0),calc(var(--ty,0px) - 1px));box-shadow:0 8px 20px color-mix(in srgb,var(--accent) 35%,transparent)}
 .btn.ghost:hover{box-shadow:none}
+:is(form,#website,#designs,.dz-modal) .btn,:is(form,#website,#designs,.dz-modal) .btn:hover{transform:none}
+:is(form,#website,#designs,.dz-modal) .btn:active{transform:scale(.97)}
 .btn:active,.chip:active,.slot:active,.day:active,.step:active{transform:scale(.95)}
 .btn:focus-visible,.icon-btn:focus-visible,.step:focus-visible,.day:focus-visible,.faq-q:focus-visible,.tag-btn:focus-visible,.word-btn:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 
