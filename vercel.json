@@ -2,11 +2,7 @@
   "rewrites": [
     {
       "source": "/kaarya",
-      "destination": "https://sgt-kaarya.vercel.app/kaarya"
-    },
-    {
-      "source": "/kaarya/:path*",
-      "destination": "https://sgt-kaarya.vercel.app/kaarya/:path*"
+      "destination": "/kaarya/index.html"
     },
     {
       "source": "/api/(.*)",
@@ -25,5 +21,11 @@
     "api/index.js": {
       "includeFiles": "public/guides/**"
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/kaarya/cron/due",
+      "schedule": "30 3 * * *"
+    }
+  ]
 }

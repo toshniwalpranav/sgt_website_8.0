@@ -43,17 +43,24 @@ business type, editor.js + index.html = the customer's editor), public/guides (o
 src/Designs.jsx (Website Designs page). Requests made before this change have no design: their link still lets
 the customer choose any design.
 
-## Kaarya (team work portal) in the kaarya/ folder
+## Kaarya (team work portal) at /kaarya
 
-The website's Kaarya page (#/kaarya, in the main menu) is the sign-in screen. The real Kaarya app
-(stories, tasks, approvals, performance, admin portal) is a separate Next.js app in the `kaarya/` folder.
-It deploys as a second Vercel project from this same repo. Full steps are in kaarya/README.md. In short:
+Kaarya is part of this website: same Vercel project, same database, same Gmail account.
+- Screens: kaarya/index.html + src/kaarya (built by `vite.kaarya.config.js` into dist/kaarya)
+- Server: server/kaarya (routes under /api/kaarya, inside the same Express app)
+- Database: tables starting with k_ in the website's DATABASE_URL. They are created by themselves on first use.
 
-1. Vercel > Add New > Project > import this same repo > Root Directory: `kaarya` > Deploy.
-2. Add environment variables to that project: DATABASE_URL, AUTH_SECRET, AUTH_URL, APP_URL,
-   NEXT_PUBLIC_WEBSITE_URL (this website's address) and CRON_SECRET.
-   For emails (invites, password resets), add the same GMAIL_USER and GMAIL_APP_PASSWORD as this website.
-3. On your computer: `cd kaarya`, `npm install`, fill in `.env`, then `npm run db:push` and `npm run seed` once.
-   This creates the Main Admin from ADMIN_EMAIL / ADMIN_PASSWORD. Keep those only in `.env`, never in Vercel.
-4. Kaarya opens at https://www.shreegajanantechnologies.com/kaarya. This website's vercel.json forwards /kaarya to the
-   Kaarya project: replace KAARYA-PROJECT.vercel.app (two places) with the Kaarya project's Vercel address.
+First admin: add these in Vercel > Settings > Environment Variables, then redeploy and open /kaarya:
+  ADMIN_EMAIL, ADMIN_PASSWORD (8+ characters), ADMIN_NAME
+The Main Admin is created the first time Kaarya starts with no users. After signing in, change the
+password in My profile and delete ADMIN_PASSWORD from Vercel.
+
+Optional (add any time, then redeploy):
+  CRON_SECRET                                  daily "due tomorrow" reminder at 9:00 IST
+  GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET       "Continue with Google"
+                                               redirect URI: https://www.shreegajanantechnologies.com/api/kaarya/auth/google/callback
+  VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY          browser push (create with: npx web-push generate-vapid-keys)
+Emails (invites, password resets) use the website's GMAIL_USER and GMAIL_APP_PASSWORD.
+
+Local: `npm run dev` for the website and server, plus `npm run dev:kaarya` for Kaarya at http://localhost:5174/kaarya/
+(Kaarya needs DATABASE_URL in your environment, because it always uses Postgres.)

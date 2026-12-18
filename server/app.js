@@ -8,6 +8,7 @@ const here = p => fileURLToPath(new URL(p, import.meta.url))
 import { neon } from '@neondatabase/serverless'
 import nodemailer from 'nodemailer'
 import { ADMIN_HASH } from './admin.js'
+import kaarya from './kaarya/index.js'
 
 // Local: data is kept in server/db.json. On Vercel: in Postgres (DATABASE_URL).
 const FILE = here('./db.json')
@@ -120,6 +121,8 @@ app.set('trust proxy', 1)
 app.set('etag', false)
 const sha = t => crypto.createHash('sha256').update(String(t)).digest('hex')
 app.use('/api', (req, res, next) => { res.set('Cache-Control', 'no-store, max-age=0'); next() })
+// Kaarya (team work portal at /kaarya) has its own routes and tables; see server/kaarya.
+app.use('/api/kaarya', kaarya)
 const hits = new Map()
 const limit = (name, max) => (req, res, next) => {
   const k = name + req.ip, now = Date.now()

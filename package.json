@@ -6,22 +6,30 @@
   "scripts": {
     "dev": "concurrently \"npm run server\" \"vite\"",
     "server": "node server/index.js",
-    "build": "vite build",
-    "start": "node server/index.js"
+    "build": "vite build && vite build --config vite.kaarya.config.js",
+    "start": "node server/index.js",
+    "dev:kaarya": "vite --config vite.kaarya.config.js"
   },
   "dependencies": {
     "@fontsource/chakra-petch": "^5.3.1",
     "@fontsource/inter": "^5.3.2",
     "@neondatabase/serverless": "^1.0.1",
+    "bcryptjs": "^3.0.3",
+    "drizzle-orm": "^0.45.4",
     "express": "^4.21.2",
+    "multer": "^2.5.0",
     "nodemailer": "^10.6.7",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "web-push": "^3.6.7"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-react": "^4.3.4",
     "concurrently": "^9.1.0",
+    "tailwindcss": "^4.3.5",
     "vite": "^5.4.11",
-    "vite-plugin-singlefile": "^2.0.3"
+    "vite-plugin-singlefile": "^2.0.3",
+    "@dnd-kit/core": "^6.3.1"
   }
 }

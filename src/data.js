@@ -6,7 +6,7 @@ export const COMPANY = {
   founder: 'Radhika Mantri',
   whatsapp: '', // digits only with country code, e.g. '919876543210'. Empty = button scrolls to the contact form
   location: 'Pune, Maharashtra, India',
-  kaaryaUrl: '/kaarya', // Kaarya runs on this same domain at /kaarya (see vercel.json). Empty = sign-in shows "opening soon"
+  kaaryaUrl: '/kaarya', // Kaarya (team work portal) is part of this website, at /kaarya. Empty = sign-in shows "opening soon"
   adminUrl: '', // address of your admin site, e.g. 'https://admin.example.com'. Empty = shows a placeholder page
   linkedin: 'https://in.linkedin.com/company/shree-gajanan-technologies-private-limited',
 }
