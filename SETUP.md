@@ -42,3 +42,17 @@ Files: public/builder (render.js = designs, templates-data.js = sample text, for
 business type, editor.js + index.html = the customer's editor), public/guides (one PDF per design + index.json),
 src/Designs.jsx (Website Designs page). Requests made before this change have no design: their link still lets
 the customer choose any design.
+
+## Kaarya (team work portal) in the kaarya/ folder
+
+The website's Kaarya page (#/kaarya, in the main menu) is the sign-in screen. The real Kaarya app
+(stories, tasks, approvals, performance, admin portal) is a separate Next.js app in the `kaarya/` folder.
+It deploys as a second Vercel project from this same repo. Full steps are in kaarya/README.md. In short:
+
+1. Vercel > Add New > Project > import this same repo > Root Directory: `kaarya` > Deploy.
+2. Add environment variables to that project: DATABASE_URL, AUTH_SECRET, AUTH_URL, APP_URL,
+   NEXT_PUBLIC_WEBSITE_URL (this website's address) and CRON_SECRET.
+   For emails (invites, password resets), add the same GMAIL_USER and GMAIL_APP_PASSWORD as this website.
+3. On your computer: `cd kaarya`, `npm install`, fill in `.env`, then `npm run db:push` and `npm run seed` once.
+   This creates the Main Admin from ADMIN_EMAIL / ADMIN_PASSWORD. Keep those only in `.env`, never in Vercel.
+4. Put Kaarya's address in `kaaryaUrl` in src/data.js, so this website's Sign in button opens it.

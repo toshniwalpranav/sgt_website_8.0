@@ -5,6 +5,7 @@ import { COMPANY, STEPS, SERVICES, WHY, INDUSTRIES, FAQS, ROTATING, JOBS, JOB_DE
 import { isoDate, hiddenReason } from './dates'
 import Designs, { pickedDesign } from './Designs'
 import WAY_ART from './wayArt'
+import Kaarya from './Kaarya'
 
 // Paste your Formspree form ID here (from https://formspree.io/f/XXXXXXX)
 
@@ -13,7 +14,7 @@ const NAV = [
   ['designs', 'Create Free Website'], // opens Website Designs first; Apply now leads to the request form
   ['gallery', 'Gallery'],
   ['careers', 'Careers'],
-  ['faq', 'FAQ'],
+  ['kaarya', 'Kaarya'],
   ['admin', 'Admin'],
 ]
 
@@ -93,7 +94,7 @@ function Reveal({ children, className = '', delay = 0 }) {
 }
 
 /* Tiny hash router: Careers and FAQ are their own pages (#/careers, #/faq), everything else is the home page */
-const PAGES = ['careers', 'faq', 'admin', 'book', 'gallery', 'website', 'designs']
+const PAGES = ['careers', 'faq', 'admin', 'book', 'gallery', 'website', 'designs', 'kaarya']
 const pageFromHash = () => {
   const m = window.location.hash.match(/^#\/(\w+)/)
   return m && PAGES.includes(m[1]) ? m[1] : 'home'
@@ -1784,11 +1785,12 @@ export default function App() {
   return (
     <>
       {splash && <Splash onDone={endSplash} />}
-      <ScrollProgress />
-      <CursorGlow />
-      <Header theme={theme} toggleTheme={toggleTheme} active={active} />
+      {page !== 'kaarya' && <ScrollProgress />}
+      {page !== 'kaarya' && <CursorGlow />}
+      {page !== 'kaarya' && <Header theme={theme} toggleTheme={toggleTheme} active={active} />}
       {page === 'careers' && <main className="subpage"><Careers role={role} setRole={setRole} /></main>}
       {page === 'faq' && <main className="subpage"><FAQ /></main>}
+      {page === 'kaarya' && <main className="subpage"><Kaarya /></main>}
       {page === 'admin' && <main className="subpage"><Admin /></main>}
       {page === 'book' && <main className="subpage"><BookCall /></main>}
       {page === 'website' && <main className="subpage"><FreeWebsite /></main>}
@@ -1806,9 +1808,9 @@ export default function App() {
           <About />
         </main>
       )}
-      <Footer />
+      {page !== 'kaarya' && <Footer />}
       {page === 'home' && <SideDots active={active} />}
-      <ToTop />
+      {page !== 'kaarya' && <ToTop />}
       <Toasts />
     </>
   )

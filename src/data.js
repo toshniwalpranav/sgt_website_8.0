@@ -6,6 +6,7 @@ export const COMPANY = {
   founder: 'Radhika Mantri',
   whatsapp: '', // digits only with country code, e.g. '919876543210'. Empty = button scrolls to the contact form
   location: 'Pune, Maharashtra, India',
+  kaaryaUrl: 'https://kaarya.shreegajanantechnologies.com', // address of the Kaarya app. Empty = sign-in shows "opening soon"
   adminUrl: '', // address of your admin site, e.g. 'https://admin.example.com'. Empty = shows a placeholder page
   linkedin: 'https://in.linkedin.com/company/shree-gajanan-technologies-private-limited',
 }
