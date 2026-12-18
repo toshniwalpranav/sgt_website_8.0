@@ -62,5 +62,10 @@ Optional (add any time, then redeploy):
   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY          browser push (create with: npx web-push generate-vapid-keys)
 Emails (invites, password resets) use the website's GMAIL_USER and GMAIL_APP_PASSWORD.
 
+Projects, teams and milestones: a project is split into teams; each team runs its own sprints.
+Only the Main Admin, MD, Team Leads (and anyone with Admin rights) create projects and teams (menu: Projects and teams).
+Updating from the first version is automatic: on first start each existing project gets one team
+holding everyone, and its sprints and stories move into it. New employees join each project's first team.
+
 Local: `npm run dev` for the website and server, plus `npm run dev:kaarya` for Kaarya at http://localhost:5174/kaarya/
 (Kaarya needs DATABASE_URL in your environment, because it always uses Postgres.)

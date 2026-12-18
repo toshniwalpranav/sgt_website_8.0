@@ -1,14 +1,14 @@
 import { Attachments, Avatar, FormMsg, Submit } from "../ui.jsx";
 import { useEffect, useState } from "react";
 import { api, formJson, refreshAll, useForm } from "../api.js";
-import { STATUS, STATUS_NAME, canEditTask, isApprover, moveError } from "../rules.js";
+import { STATUS, STATUS_NAME, canEditTask, canReview, isApprover, moveError } from "../rules.js";
 import { pts } from "../format.js";
 const PILL = {
   inprogress: "bg-blue-50 text-blue-700 border-blue-200",
   review: "bg-amber-50 text-amber-800 border-amber-200",
   done: "bg-green-50 text-green-800 border-green-200"
 };
-export function PersonSection({ me, storyId, storyKey, owner, assigned, tasks, openTask, people }) {
+export function PersonSection({ me, storyId, storyKey, owner, assigned, tasks, openTask, people, reviewers = [] }) {
   const canEdit = me.canCreate || owner.id === me.id;
   const [adding, setAdding] = useState(false);
   const c = STATUS.map((s) => tasks.filter((t) => t.status === s).length);
@@ -24,7 +24,7 @@ export function PersonSection({ me, storyId, storyKey, owner, assigned, tasks, o
       <div className="flex flex-col gap-2 p-4">
         {adding && <AddTask storyId={storyId} ownerId={owner.id} onClose={() => setAdding(false)} />}
         {tasks.length === 0 && !adding && <p className="py-2 text-center text-sm text-gray-500">{canEdit ? "No tasks yet. Break the story into small steps with + Add task." : "No tasks yet."}</p>}
-        {tasks.map((t) => <TaskRow key={t.id} t={t} me={me} storyId={storyId} storyKey={storyKey} people={people} startOpen={openTask === t.id} />)}
+        {tasks.map((t) => <TaskRow key={t.id} t={t} me={me} storyId={storyId} storyKey={storyKey} people={people} reviewers={reviewers} startOpen={openTask === t.id} />)}
       </div>
     </section>;
 }
@@ -44,7 +44,7 @@ function AddTask({ storyId, ownerId, onClose }) {
       <div className="flex gap-2"><Submit pending={f.pending} pendingText="Adding…">Add task</Submit><button type="button" onClick={onClose} className="btn">Cancel</button></div>
     </form>;
 }
-function TaskRow({ t, me, storyId, storyKey, people, startOpen }) {
+function TaskRow({ t, me, storyId, storyKey, people, reviewers, startOpen }) {
   const [open, setOpen] = useState(startOpen);
   const [editing, setEditing] = useState(false);
   const [msg, setMsg] = useState("");
@@ -56,7 +56,8 @@ function TaskRow({ t, me, storyId, storyKey, people, startOpen }) {
   const edit = useForm((fd) => api(`/tasks/${t.id}`, { method: "PATCH", json: formJson(fd) }), { onDone: () => setEditing(false) });
   const editable = canEditTask(me, t);
   const approved = t.decision === "approved";
-  const canDecide = t.status === "review" && !approved && isApprover(me);
+  const canDecide = t.status === "review" && !approved && canReview(me, t);
+  const canPickReviewer = (editable || isApprover(me)) && t.status !== "done" && !approved;
   const by = t.decidedBy ? people[t.decidedBy]?.name ?? "a manager" : "";
   useEffect(() => {
     if (startOpen) document.getElementById(`task-${t.id}`)?.scrollIntoView({ block: "center" });
@@ -88,7 +89,7 @@ function TaskRow({ t, me, storyId, storyKey, people, startOpen }) {
       {(t.status === "review" || t.status === "done" && approved || t.status === "inprogress" && t.decision === "changes") && <div className={`mt-2 flex flex-col gap-1.5 rounded-lg px-3 py-2 text-sm ${approved ? "bg-green-50 text-green-900" : t.decision === "changes" ? "bg-red-50 text-red-900" : canDecide ? "bg-blue-50 text-blue-900" : "bg-amber-50 text-amber-900"}`}>
           {approved && <span><b>Approved by {by}</b> · {t.decidedAt}{t.status === "review" ? " \xB7 can be moved to Closed" : ""}</span>}
           {t.status === "inprogress" && t.decision === "changes" && <span><b>Changes requested by {by}</b> · {t.decidedAt}{t.decisionNote ? ` \xB7 \u201C${t.decisionNote}\u201D` : ""}</span>}
-          {t.status === "review" && !approved && !canDecide && <span><b>Waiting for approval</b> from a Manager, MD or Main Admin</span>}
+          {t.status === "review" && !approved && !canDecide && <span><b>Waiting for review</b> {t.reviewerId ? `by ${people[t.reviewerId]?.name}` : "from a Manager, MD or Main Admin"}</span>}
           {canDecide && !asking && <label className="flex flex-wrap items-center gap-2 font-semibold">Review decision
               <select value="" onChange={(e) => e.target.value === "approve" ? decide("approve") : e.target.value === "changes" ? setAsking(true) : null} className="h-9 rounded-lg border border-blue-200 bg-white px-2 text-sm font-normal">
                 <option value="">Choose…</option><option value="approve">Approve</option><option value="changes">Request changes</option>
@@ -101,6 +102,14 @@ function TaskRow({ t, me, storyId, storyKey, people, startOpen }) {
             </div>}
         </div>}
 
+      {(canPickReviewer || t.reviewerId) && <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-gray-600">
+          <span className="font-semibold">Reviewer</span>
+          {canPickReviewer ? <select value={t.reviewerId ?? ""} onChange={(e) => start(() => api(`/tasks/${t.id}/reviewer`, { method: "POST", json: { reviewerId: e.target.value } }))} aria-label={`Reviewer for ${t.key}`} className="h-8 rounded-lg border border-gray-200 bg-white px-2 text-xs">
+              <option value="">Any Manager, MD or Main Admin</option>
+              {reviewers.filter((r) => r.id !== t.ownerId).map((r) => <option key={r.id} value={r.id}>{r.name} · {r.designation}</option>)}
+            </select> : <span>{people[t.reviewerId]?.name}</span>}
+          {t.changeRounds > 0 && <span className="rounded-full bg-red-50 px-2 py-0.5 font-medium text-red-800">{t.changeRounds} {t.changeRounds === 1 ? "round" : "rounds"} of changes</span>}
+        </div>}
       {open && <div className="mt-3 flex flex-col gap-4 border-t border-gray-100 pt-3">
           {editing ? <form onSubmit={edit.onSubmit} className="flex flex-col gap-2">
               <label className="label">Task<input name="title" defaultValue={t.title} required className="input" /></label>

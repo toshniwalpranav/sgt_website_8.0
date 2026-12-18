@@ -70,9 +70,38 @@ export const projects = pgTable("k_projects", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+/** A project is split into teams; each team runs its own sprints. */
+export const teams = pgTable("k_teams", {
+  id: serial("id").primaryKey(),
+  projectId: integer("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  leadId: integer("lead_id").references(() => users.id, { onDelete: "set null" }),
+  color: text("color").notNull().default("#2563EB"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const teamMembers = pgTable("k_team_members", {
+  id: serial("id").primaryKey(),
+  teamId: integer("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
+  userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+}, (t) => [uniqueIndex("k_team_user_uq").on(t.teamId, t.userId)]);
+
+/** A milestone is achieved when all its stories (deliverables) are done. */
+export const milestones = pgTable("k_milestones", {
+  id: serial("id").primaryKey(),
+  projectId: integer("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  description: text("description"),
+  dueDate: date("due_date").notNull(),
+  ownerId: integer("owner_id").references(() => users.id, { onDelete: "set null" }),
+  achievedAt: date("achieved_at"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 export const sprints = pgTable("k_sprints", {
   id: serial("id").primaryKey(),
   projectId: integer("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+  teamId: integer("team_id").references(() => teams.id, { onDelete: "set null" }),
   name: text("name").notNull(),
   goal: text("goal"),
   startDate: date("start_date"),
@@ -94,6 +123,8 @@ export const stories = pgTable("k_stories", {
   priority: text("priority").notNull().default("Medium"), // Highest | High | Medium | Low
   dueDate: date("due_date"),
   sprintId: integer("sprint_id").references(() => sprints.id, { onDelete: "set null" }),
+  teamId: integer("team_id").references(() => teams.id, { onDelete: "set null" }),
+  milestoneId: integer("milestone_id").references(() => milestones.id, { onDelete: "set null" }),
   createdBy: integer("created_by").notNull().references(() => users.id),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
@@ -118,6 +149,9 @@ export const tasks = pgTable("k_tasks", {
   decidedBy: integer("decided_by").references(() => users.id),
   decidedAt: timestamp("decided_at"),
   decisionNote: text("decision_note"),
+  reviewerId: integer("reviewer_id").references(() => users.id, { onDelete: "set null" }),
+  reviewRequestedAt: timestamp("review_requested_at"),
+  changeRounds: integer("change_rounds").notNull().default(0),
   closedAt: timestamp("closed_at"),
   createdBy: integer("created_by").notNull().references(() => users.id),
   createdAt: timestamp("created_at").notNull().defaultNow(),

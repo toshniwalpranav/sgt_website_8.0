@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { DndContext, KeyboardSensor, PointerSensor, useDraggable, useDroppable, useSensor, useSensors } from '@dnd-kit/core'
 import { api, refreshAll, useData } from '../api.js'
 import { A, go } from '../router.jsx'
-import { STATUS, STATUS_NAME, canEditTask, decisionAfterMove, isApprover, moveError } from '../rules.js'
+import { STATUS, STATUS_NAME, canEditTask, canReview, decisionAfterMove, isApprover, moveError } from '../rules.js'
 import { fmtDate, pts } from '../format.js'
 import { Avatar, Loading, NoProject, PageHead } from '../ui.jsx'
 
@@ -18,11 +18,11 @@ export default function Board({ me, query }) {
   if (!sprint) {
     return (
       <>
-        <PageHead eyebrow={project.name} title="Sprint board" />
+        <PageHead eyebrow={`${project.name} · ${data.team?.name ?? 'All teams'}`} title="Sprint board" />
         <div className="card mx-auto max-w-xl p-8 text-center">
           <h2 className="text-lg font-semibold">No sprint is running</h2>
-          <p className="mt-1 text-sm text-gray-600">{me.canCreate ? 'Create a sprint, move stories into it and start it from All stories.' : 'The board fills up when a manager starts a sprint.'}</p>
-          <A href="/stories" className="btn-primary mt-4">Go to All stories</A>
+          <p className="mt-1 text-sm text-gray-600">{me.canCreate ? `Create a sprint${data.team ? ` for ${data.team.name}` : ''}, move stories into it and start it from Backlog and sprints.` : 'The board fills up when a manager starts a sprint.'}</p>
+          <A href="/stories" className="btn-primary mt-4">Go to Backlog and sprints</A>
         </div>
       </>
     )
@@ -30,7 +30,7 @@ export default function Board({ me, query }) {
   const focus = data.focus
   return (
     <>
-      <PageHead eyebrow={`${project.name} · ${sprint.name}${sprint.endDate ? ` · ends ${fmtDate(sprint.endDate)}` : ''}`} title="Sprint board">
+      <PageHead eyebrow={`${project.name} · ${data.team?.name ?? 'All teams'} · ${sprint.name}${sprint.endDate ? ` · ends ${fmtDate(sprint.endDate)}` : ''}`} title="Sprint board">
         {me.canCreate ? (
           <label className="flex items-center gap-2 whitespace-nowrap text-sm font-medium text-gray-600">Show work of
             <select value={focus || ''} onChange={(e) => go(e.target.value ? `/board?person=${e.target.value}` : '/board')} className="input h-10 w-48">
@@ -51,13 +51,13 @@ export default function Board({ me, query }) {
           ? isApprover(me) ? 'Tasks in In Review wait for your approval: use the decision menu on the card. Only approved tasks can be moved to Closed.' : 'Main stories stay fixed. Only approved tasks can be moved to Closed.'
           : 'Main stories stay fixed. Drag your tasks to In Review when ready; after a Manager, MD or Main Admin approves, drag them to Closed.'}
       </p>
-      <BoardGrid me={me} focus={focus} people={data.people} stories={data.stories}
+      <BoardGrid me={me} focus={focus} people={data.people} stories={data.stories} showTeam={!data.team}
         emptyText={focus ? (focus === me.id ? 'You have no stories in this sprint.' : 'This person has no stories in this sprint.') : 'No stories in this sprint yet.'} />
     </>
   )
 }
 
-function BoardGrid({ me, focus, people, stories, emptyText }) {
+function BoardGrid({ me, focus, people, stories, emptyText, showTeam }) {
   const [items, setItems] = useState(stories)
   const [toast, setToast] = useState('')
   useEffect(() => setItems(stories), [stories])
@@ -116,6 +116,7 @@ function BoardGrid({ me, focus, people, stories, emptyText }) {
                     <A href={`/stories/${s.key}`} className="flex flex-col gap-2.5 bg-[#FAFBFC] p-4 hover:bg-blue-50/50">
                       <span className="flex items-center gap-2 text-xs">
                         <span className="font-semibold text-blue-700">{s.key}</span><span className={`font-semibold ${PRIO[s.priority] ?? 'text-gray-600'}`}>{s.priority}</span>
+                        {showTeam && s.team && <span className="rounded-full bg-gray-100 px-2 py-0.5 font-medium text-gray-700">{s.team}</span>}
                         {s.points != null && <span className="ml-auto rounded-full bg-white px-2 py-0.5 font-medium text-gray-700 ring-1 ring-gray-200">{pts(s.points)}</span>}
                       </span>
                       <span className="text-[15px] font-semibold leading-snug text-gray-900">{s.title}</span>
@@ -160,7 +161,7 @@ function Card({ t, storyKey, me, people, onDecide }) {
   const [note, setNote] = useState('')
   const owner = people[t.ownerId]
   const approved = t.decision === 'approved'
-  const canDecide = t.status === 'review' && !approved && isApprover(me)
+  const canDecide = t.status === 'review' && !approved && canReview(me, t)
   const meta = [t.files ? `${t.files} file${t.files > 1 ? 's' : ''}` : '', t.links ? `${t.links} link${t.links > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ')
   const stop = { onPointerDown: (e) => e.stopPropagation(), onKeyDown: (e) => e.stopPropagation() }
   const by = people[t.decidedBy]?.name ?? 'a manager'
@@ -175,7 +176,8 @@ function Card({ t, storyKey, me, people, onDecide }) {
       </div>
       {meta && <span className="text-xs text-gray-500">{meta}</span>}
       {t.status === 'review' && approved && <Badge color="green" text={`Approved by ${by}`} sub="Can be moved to Closed" />}
-      {t.status === 'review' && !approved && !canDecide && <Badge color="amber" text="Waiting for approval" sub="Manager, MD or Main Admin" />}
+      {t.status === 'review' && !approved && !canDecide && <Badge color="amber" text="Waiting for review" sub={t.reviewerId ? `Reviewer: ${people[t.reviewerId]?.name}` : 'Manager, MD or Main Admin'} />}
+      {t.status === 'inprogress' && t.reviewerId && t.decision !== 'changes' && <span className="text-[11px] text-gray-500">Reviewer: {people[t.reviewerId]?.name}</span>}
       {t.status === 'done' && approved && <Badge color="green" text={`Approved by ${by}`} />}
       {t.status === 'inprogress' && t.decision === 'changes' && <Badge color="red" text={`Changes requested by ${by}`} sub={t.decisionNote ?? undefined} />}
       {canDecide && (

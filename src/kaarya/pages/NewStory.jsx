@@ -13,7 +13,11 @@ export default function NewStory({ me }) {
   return <StoryForm {...data} />;
 }
 
-function StoryForm({ project, people, sprints }) {
+function StoryForm({ project, people, teams = [], milestones = [], teamId = 0 }) {
+  const [team, setTeam] = useState(teamId || teams[0]?.id || 0);
+  const tm = teams.find((t) => t.id === Number(team));
+  const sprints = tm?.sprints ?? [];
+  const shown = tm ? [...people.filter((p) => tm.members.includes(p.id)), ...people.filter((p) => !tm.members.includes(p.id))] : people;
   const [state, setState] = useState(null);
   const [pending, setPending] = useState(false);
   async function submit(e) {
@@ -161,14 +165,15 @@ function StoryForm({ project, people, sprints }) {
             <p className="-mt-1 text-xs text-gray-500">Pick one or more people. Each adds their own tasks under the story.</p>
             {people.length === 0 && <p className="text-sm text-gray-600">No employees yet. Add them in the Admin portal.</p>}
             <div className="flex flex-col gap-2">
-              {people.map((p) => {
+              {shown.map((p) => {
     const on = who.includes(p.id);
+    const outside = tm && !tm.members.includes(p.id);
     return <label key={p.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 ${on ? "border-blue-400 bg-blue-50" : "border-gray-200 hover:bg-gray-50"}`}>
                     <input type="checkbox" name="assignees" value={p.id} checked={on} onChange={() => setWho(on ? who.filter((x) => x !== p.id) : [...who, p.id])} className="h-4 w-4 accent-blue-600" />
                     <Avatar name={p.name} image={p.image} id={p.id} size={30} />
                     <span className="flex min-w-0 flex-col leading-tight">
                       <span className="truncate text-sm font-semibold">{p.name}</span>
-                      <span className="truncate text-xs text-gray-500">{p.designation}{p.responsibility ? ` \xB7 ${p.responsibility}` : ""}</span>
+                      <span className="truncate text-xs text-gray-500">{p.designation}{p.responsibility ? ` \xB7 ${p.responsibility}` : ""}{outside ? " \xB7 other team" : ""}</span>
                     </span>
                   </label>;
   })}
@@ -176,6 +181,9 @@ function StoryForm({ project, people, sprints }) {
           </section>
           <section className="card grid grid-cols-2 gap-3 p-5">
             <h2 className="eyebrow col-span-2">4 · Plan</h2>
+            <label className="label col-span-2">Team
+              <select name="teamId" value={team} onChange={(e) => setTeam(Number(e.target.value))} className="input">{teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
+            </label>
             <label className="label">Story points
               <select name="points" defaultValue="5" className="input">{[1, 2, 3, 5, 8, 13, 21].map((n) => <option key={n}>{n}</option>)}</select>
             </label>
@@ -184,9 +192,15 @@ function StoryForm({ project, people, sprints }) {
             </label>
             <label className="label">Due date<input name="dueDate" type="date" className="input" /></label>
             <label className="label">Sprint
-              <select name="sprintId" defaultValue={sprints.find((s) => s.active)?.id ?? ""} className="input">
+              <select key={team} name="sprintId" defaultValue={sprints.find((s) => s.active)?.id ?? ""} className="input">
                 <option value="">Backlog</option>
                 {sprints.map((s) => <option key={s.id} value={s.id}>{s.name}{s.active ? " (running)" : ""}</option>)}
+              </select>
+            </label>
+            <label className="label col-span-2">Milestone <span className="hint">This story is a deliverable for…</span>
+              <select name="milestoneId" defaultValue="" className="input">
+                <option value="">No milestone</option>
+                {milestones.map((m) => <option key={m.id} value={m.id}>{m.name} · due {m.dueDate}</option>)}
               </select>
             </label>
           </section>

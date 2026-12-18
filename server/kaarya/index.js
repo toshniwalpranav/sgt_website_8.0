@@ -4,6 +4,7 @@ import { rememberBase } from './notify.js'
 import * as A from './auth.js'
 import * as W from './work.js'
 import * as P from './people.js'
+import * as T from './teams.js'
 import { endOtherSessions } from './auth.js'
 
 // Kaarya's server: everything under /api/kaarya. Mounted in server/app.js.
@@ -35,7 +36,20 @@ r.use(A.needUser)
 r.post('/auth/signout-all', run(async (req, res) => { await endOtherSessions(req.me.id); await A.endSession(req, res); res.json({}) }))
 r.get('/shell', run(P.shell))
 r.post('/projects/switch', P.switchProject)
-r.post('/projects', A.needPerm('canAdmin'), run(P.createProject))
+r.post('/projects', T.needProjects, run(P.createProject))
+r.get('/projects', T.needProjects, run(T.projectsPage))
+r.post('/teams/switch', T.switchTeam)
+r.post('/teams', T.needProjects, run(T.createTeam))
+r.patch('/teams/:id', T.needProjects, run(T.updateTeam))
+r.post('/teams/:id/members/:userId', T.needProjects, run(T.toggleMember))
+r.get('/overview', run(T.overview))
+r.get('/milestones', run(T.milestonesPage))
+r.post('/milestones', A.needPerm('canCreate'), run(T.createMilestone))
+r.post('/milestones/:id/link', A.needPerm('canCreate'), run(T.linkMilestone))
+r.post('/milestones/:id/achieve', A.needPerm('canCreate'), run(T.toggleAchieved))
+r.delete('/milestones/:id', A.needPerm('canCreate'), run(T.deleteMilestone))
+r.get('/reviews', run(T.reviewsPage))
+r.post('/tasks/:id/reviewer', run(T.setReviewer))
 
 r.get('/board', run(W.board))
 r.get('/stories', run(W.storyList))

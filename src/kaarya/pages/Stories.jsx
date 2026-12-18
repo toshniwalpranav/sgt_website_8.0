@@ -9,9 +9,12 @@ export default function Stories({ me }) {
   const [err, setErr] = useState('')
   if (!data) return <Loading />
   if (!data.project) return <NoProject canAdmin={me.canAdmin} />
-  const { project, sprints, stories, people } = data
+  const { project, sprints, stories, people, teams = [], teamId = 0, milestones = [] } = data
+  const teamName = Object.fromEntries(teams.map((t) => [t.id, t]))
+  const msName = Object.fromEntries(milestones.map((m) => [m.id, m.name]))
   const open = sprints.filter((s) => s.state !== 'completed')
-  const active = open.find((s) => s.state === 'active')
+  const actives = open.filter((s) => s.state === 'active')
+  const active = actives[0]
   const planned = open.filter((s) => s.state === 'planned')
   const done = sprints.filter((s) => s.state === 'completed').reverse()
   const dates = (a, b) => (a || b ? `${fmtDate(a)} – ${fmtDate(b)}` : '')
@@ -24,7 +27,9 @@ export default function Stories({ me }) {
     return (
       <li className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-gray-100 px-4 py-3 last:border-b-0">
         <A href={`/stories/${s.key}`} className="flex min-w-[240px] flex-1 flex-col gap-0.5">
-          <span className="text-xs font-semibold text-blue-700">{s.key} <span className="font-medium text-gray-500">· {s.priority}</span></span>
+          <span className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-blue-700">{s.key} <span className="font-medium text-gray-500">· {s.priority}</span>
+            {!teamId && teamName[s.teamId] && <span className="rounded-full px-2 py-0.5 font-medium text-white" style={{ background: teamName[s.teamId].color }}>{teamName[s.teamId].name}</span>}
+            {s.milestoneId && msName[s.milestoneId] && <span className="rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-900">◆ {msName[s.milestoneId]}</span>}</span>
           <span className="text-[15px] font-semibold hover:text-blue-700">{s.title}</span>
         </A>
         <span className="w-36 text-xs text-gray-600">
@@ -36,7 +41,7 @@ export default function Stories({ me }) {
         {me.canCreate && (
           <select value={s.sprintId ?? ''} onChange={(e) => act(() => api(`/stories/${s.id}/sprint`, { method: 'POST', json: { sprintId: e.target.value } }))} aria-label={`Sprint for ${s.key}`} className="input h-9 w-40 text-sm">
             <option value="">Backlog</option>
-            {open.map((sp) => <option key={sp.id} value={sp.id}>{sp.name}{sp.state === 'active' ? ' (running)' : ''}</option>)}
+            {open.filter((sp) => sp.teamId === s.teamId).map((sp) => <option key={sp.id} value={sp.id}>{sp.name}{sp.state === 'active' ? ' (running)' : ''}</option>)}
           </select>
         )}
       </li>
@@ -58,20 +63,23 @@ export default function Stories({ me }) {
 
   return (
     <>
-      <PageHead eyebrow={project.name} title="All stories">{me.canCreate && <A href="/stories/new" className="btn-primary">+ New story</A>}</PageHead>
+      <PageHead eyebrow={`${project.name} · ${teamId ? teamName[teamId]?.name : 'All teams'}`} title="Backlog and sprints">{me.canCreate && <A href="/stories/new" className="btn-primary">+ New story</A>}</PageHead>
       {err && <p role="alert" className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{err}</p>}
       <div className="flex flex-col gap-5">
-        {active && (
-          <Section title={`${active.name} · running`} sub={[active.goal, dates(active.startDate, active.endDate)].filter(Boolean).join(' · ')} items={stories.filter((s) => s.sprintId === active.id)}
-            actions={me.canCreate && <CompleteSprint sprint={active} planned={planned} act={act} />} />
-        )}
-        {planned.map((sp) => (
-          <Section key={sp.id} title={`${sp.name} · planned`} sub={[sp.goal, dates(sp.startDate, sp.endDate)].filter(Boolean).join(' · ')} items={stories.filter((s) => s.sprintId === sp.id)}
-            actions={me.canCreate && (active ? <span className="text-xs text-gray-500">Complete {active.name} before starting this one.</span>
-              : <button onClick={() => act(() => api(`/sprints/${sp.id}/start`, { method: 'POST' }))} className="btn-primary h-9">Start sprint</button>)} />
+        {actives.map((active) => (
+          <Section key={active.id} title={`${active.name} · running${!teamId && teamName[active.teamId] ? ` · ${teamName[active.teamId].name}` : ''}`} sub={[active.goal, dates(active.startDate, active.endDate)].filter(Boolean).join(' · ')} items={stories.filter((s) => s.sprintId === active.id)}
+            actions={me.canCreate && <CompleteSprint sprint={active} planned={planned.filter((p) => p.teamId === active.teamId)} act={act} />} />
         ))}
+        {planned.map((sp) => {
+          const running = actives.find((a) => a.teamId === sp.teamId)
+          return (
+            <Section key={sp.id} title={`${sp.name} · planned${!teamId && teamName[sp.teamId] ? ` · ${teamName[sp.teamId].name}` : ''}`} sub={[sp.goal, dates(sp.startDate, sp.endDate)].filter(Boolean).join(' · ')} items={stories.filter((s) => s.sprintId === sp.id)}
+              actions={me.canCreate && (running ? <span className="text-xs text-gray-500">Complete {running.name} before starting this one.</span>
+                : <button onClick={() => act(() => api(`/sprints/${sp.id}/start`, { method: 'POST' }))} className="btn-primary h-9">Start sprint</button>)} />
+          )
+        })}
         <Section title="Backlog" sub="Stories not in a sprint yet" items={stories.filter((s) => !s.sprintId)} />
-        {me.canCreate && <SprintForm projectId={project.id} />}
+        {me.canCreate && teams.length > 0 && <SprintForm projectId={project.id} teams={teams} teamId={teamId} />}
         {done.length > 0 && (
           <section className="card p-4">
             <h2 className="font-semibold">Completed sprints</h2>
@@ -97,12 +105,13 @@ function CompleteSprint({ sprint, planned, act }) {
   )
 }
 
-function SprintForm({ projectId }) {
+function SprintForm({ projectId, teams, teamId }) {
   const f = useForm((fd) => api('/sprints', { method: 'POST', json: { ...formJson(fd), projectId } }), { reset: true })
   return (
     <form onSubmit={f.onSubmit} className="card flex flex-col gap-3 p-4">
       <h2 className="font-semibold">Plan a new sprint</h2>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <label className="label">Team<select name="teamId" defaultValue={teamId || teams[0]?.id} className="input">{teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
         <label className="label">Name<input name="name" placeholder="Sprint 15" className="input" /></label>
         <label className="label">Goal<input name="goal" placeholder="What should be done" className="input" /></label>
         <label className="label">Start date<input name="startDate" type="date" className="input" /></label>

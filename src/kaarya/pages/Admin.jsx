@@ -3,7 +3,7 @@ import { Avatar, Denied, PageHead } from "../ui.jsx";
 import { api, refreshAll, useData } from "../api.js";
 import { fmtDate, fmtDateTime } from "../format.js";
 import { Loading } from "../ui.jsx";
-import { AccessForm, EmployeeForm, InviteForm, ProjectForm, ResendInvite, ResetLinkForm } from "./AdminForms.jsx";
+import { AccessForm, EmployeeForm, InviteForm, ResendInvite, ResetLinkForm } from "./AdminForms.jsx";
 
 export default function Admin({ me, query }) {
   const { data } = useData(me.canAdmin ? `/admin${query.emp ? `?emp=${query.emp}` : ""}` : null);
@@ -105,13 +105,13 @@ export default function Admin({ me, query }) {
 
         <div className="flex min-w-0 flex-[1_1_340px] flex-col gap-5 lg:max-w-[420px]">
           <InviteForm grantable={grantable} />
-          <section id="projects" className="card flex flex-col gap-3 p-5">
+          <section id="projects" className="card flex flex-col gap-2 p-5">
             <h2 className="font-semibold">Projects</h2>
-            {projectList.map((p) => <p key={p.id} className="text-sm"><b className="font-semibold">{p.key}</b> · {p.name}</p>)}
-            {projectList.length === 0 && <p className="text-sm text-gray-500">No projects yet.</p>}
-            <ProjectForm />
+            {projectList.map((p) => <p key={p.id} className="text-sm"><b className="font-semibold">{p.key}</b> · {p.name} <span className="text-gray-500">· {p.teams} {p.teams === 1 ? "team" : "teams"}</span></p>)}
+            <A href="/projects" className="btn mt-1 self-start">Manage projects and teams</A>
           </section>
         </div>
       </div>
     </>;
 }
+

@@ -2,6 +2,7 @@ import crypto from 'node:crypto'
 import bcrypt from 'bcryptjs'
 import { and, eq, gt, isNull, ne } from 'drizzle-orm'
 import { db, users, sessions, invites, passwordResets } from './db.js'
+import { joinDefaultTeams } from './teams.js'
 import { esc, linkTo, sendEmail } from './notify.js'
 import { passwordOk } from '../../src/kaarya/rules.js'
 
@@ -94,10 +95,11 @@ export async function acceptInvite(req, res) {
   if (!inv) return res.status(400).json({ error: 'This invite has expired or was already used. Ask your admin for a new one.' })
   const [exists] = await db.select().from(users).where(eq(users.email, inv.email))
   if (exists) return res.status(400).json({ error: 'An account with this email already exists. Sign in instead.' })
-  await db.insert(users).values({
+  const [nu] = await db.insert(users).values({
     name: inv.name, email: inv.email, passwordHash: await bcrypt.hash(password, 10),
     designation: inv.designation, responsibility: inv.responsibility, canCreate: inv.canCreate, canPerf: inv.canPerf, canAdmin: inv.canAdmin,
-  })
+  }).returning()
+  await joinDefaultTeams(nu.id)
   await db.update(invites).set({ acceptedAt: new Date() }).where(eq(invites.id, inv.id))
   res.json({ ok: true, email: inv.email })
 }
@@ -182,6 +184,7 @@ export async function googleCallback(req, res) {
         name: inv.name || claims.name || email, email, designation: inv.designation, responsibility: inv.responsibility,
         canCreate: inv.canCreate, canPerf: inv.canPerf, canAdmin: inv.canAdmin,
       }).returning()
+      await joinDefaultTeams(u.id)
       await db.update(invites).set({ acceptedAt: new Date() }).where(eq(invites.id, inv.id))
     }
     await startSession(req, res, u.id)

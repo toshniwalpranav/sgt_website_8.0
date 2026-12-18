@@ -29,7 +29,7 @@ export default function StoryPage({ me, storyKey, query: sp }) {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[13px] text-gray-500">
-            <A href="/stories" className="hover:underline">{d.project.name}</A> · <span className="font-semibold text-blue-700">{s.key}</span> · {d.sprint ? d.sprint.name : "Backlog"}
+            <A href="/stories" className="hover:underline">{d.project.name}</A> · <span className="font-semibold text-blue-700">{s.key}</span> · {d.team ? `${d.team.name} \xB7 ` : ""}{d.sprint ? d.sprint.name : "Backlog"}{d.milestone ? ` \xB7 \u25C6 ${d.milestone.name}` : ""}
           </p>
           <h1 className="text-2xl font-bold tracking-tight">{s.title}</h1>
         </div>
@@ -89,6 +89,7 @@ export default function StoryPage({ me, storyKey, query: sp }) {
     assigned={d.assignees.includes(uid)}
     openTask={openTask}
     people={pmap}
+    reviewers={d.reviewers}
     tasks={d.tasks.filter((t) => t.ownerId === uid).map((t) => ({
       id: t.id,
       key: t.key,
@@ -101,6 +102,8 @@ export default function StoryPage({ me, storyKey, query: sp }) {
       decidedBy: t.decidedBy,
       decidedAt: t.decidedAt ? fmtDateTime(new Date(t.decidedAt)) : null,
       decisionNote: t.decisionNote,
+      reviewerId: t.reviewerId,
+      changeRounds: t.changeRounds,
       files: t.files.map((f) => ({ id: f.id, name: f.name, size: f.size })),
       links: t.links.map((l) => ({ id: l.id, url: l.url })),
       comments: t.comments.map((c) => ({ id: c.id, authorId: c.authorId, body: c.body, ago: timeAgo(new Date(c.createdAt)) }))
@@ -117,6 +120,10 @@ export default function StoryPage({ me, storyKey, query: sp }) {
               <div><dt className="text-xs text-gray-500">Priority</dt><dd className="font-semibold">{s.priority}</dd></div>
               <div><dt className="text-xs text-gray-500">Due date</dt><dd className="font-semibold">{fmtDate(s.dueDate)}</dd></div>
               <div><dt className="text-xs text-gray-500">Sprint</dt><dd className="font-semibold">{d.sprint?.name ?? "Backlog"}</dd></div>
+              <div><dt className="text-xs text-gray-500">Team</dt><dd className="font-semibold">{d.team?.name ?? "\u2014"}</dd></div>
+              <div><dt className="text-xs text-gray-500">Milestone</dt><dd>{isBoss ? <select value={s.milestoneId ?? ""} aria-label="Milestone" onChange={async (e) => { await api(`/stories/${s.id}`, { method: "PATCH", json: { milestoneId: e.target.value } }); refreshAll(); }} className="w-full rounded-lg border border-gray-200 bg-white px-1.5 py-1 text-sm font-semibold">
+                <option value="">None</option>{d.milestones.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+              </select> : <span className="font-semibold">{d.milestone?.name ?? "\u2014"}</span>}</dd></div>
               <div className="col-span-2"><dt className="text-xs text-gray-500">Progress</dt>
                 <dd className="mt-1"><span className="block h-2 overflow-hidden rounded-full bg-gray-200"><span className="block h-full rounded-full" style={{ width: `${pct}%`, background: pct === 100 ? "#17B26A" : "#2563EB" }} /></span>
                   <span className="text-xs text-gray-600">{donePts} of {total} task points closed</span></dd></div>

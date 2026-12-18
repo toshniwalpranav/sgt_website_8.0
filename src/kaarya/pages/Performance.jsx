@@ -3,6 +3,34 @@ import { A } from "../router.jsx";
 import { fmtDate, pts } from "../format.js";
 import { STATUS_NAME } from "../rules.js";
 import { Avatar, Denied, FormMsg, Loading, NoProject, PageHead, Submit } from "../ui.jsx";
+import { VelocityBars } from "./Overview.jsx";
+
+const pctTxt = (v) => (v == null ? "\u2014" : `${Math.round(v * 100)}%`);
+const hrsTxt = (v) => (v == null ? "\u2014" : v < 24 ? `${Math.round(v)} h` : `${(v / 24).toFixed(1)} days`);
+
+function TeamMetrics({ teams, teamId }) {
+  const list = teamId ? teams.filter((t) => t.id === teamId) : teams;
+  if (!list.length) return null;
+  return <section className="mb-5 flex flex-col gap-3">
+      <h2 className="text-lg font-semibold">Team delivery <span className="text-sm font-normal text-gray-500">· over finished sprints</span></h2>
+      <div className="grid gap-3 lg:grid-cols-2">
+        {list.map((t) => <div key={t.id} className="card flex flex-wrap gap-5 p-5" style={{ borderLeft: `4px solid ${t.color}` }}>
+            <div className="flex min-w-[240px] flex-1 flex-col gap-3">
+              <p className="font-semibold">{t.name} <span className="text-xs font-normal text-gray-500">· {t.members} people</span></p>
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm">
+                <div><dt className="text-xs text-gray-500">Velocity</dt><dd className="font-semibold">{t.avgVelocity == null ? "\u2014" : `${Math.round(t.avgVelocity)} points / sprint`}</dd></div>
+                <div><dt className="text-xs text-gray-500">Planned work delivered</dt><dd className="font-semibold">{pctTxt(t.predictability)}</dd></div>
+                <div><dt className="text-xs text-gray-500">Review turnaround</dt><dd className="font-semibold">{hrsTxt(t.turnaround)}</dd></div>
+                <div><dt className="text-xs text-gray-500">Approved first time</dt><dd className="font-semibold">{pctTxt(t.firstPass)}</dd></div>
+                <div className="col-span-2"><dt className="text-xs text-gray-500">Milestones met on time</dt><dd className="font-semibold">{t.milestonesDue ? `${t.milestonesOnTime} of ${t.milestonesDue}` : "None due yet"}</dd></div>
+              </dl>
+            </div>
+            <div className="flex flex-col gap-2"><p className="text-xs font-semibold text-gray-600">Planned vs done, by sprint</p>{t.sprints.length ? <VelocityBars data={t.sprints.slice(-5)} color={t.color} height={72} /> : <p className="text-xs text-gray-500">No sprints yet.</p>}
+              <p className="flex items-center gap-3 text-[11px] text-gray-500"><span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-gray-200" />Planned</span><span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm" style={{ background: t.color }} />Done</span></p></div>
+          </div>)}
+      </div>
+    </section>;
+}
 
 const PILL = { inprogress: "bg-blue-50 text-blue-700", review: "bg-amber-50 text-amber-800", done: "bg-green-50 text-green-800" };
 
@@ -13,7 +41,7 @@ export default function Performance({ me, query }) {
   if (!data) return <Loading />;
   if (!data.project) return <NoProject canAdmin={me.canAdmin} />;
   const { project, sprint } = data;
-  if (!sprint) return <><PageHead eyebrow={project.name} title="Team performance" /><div className="card p-8 text-center text-sm text-gray-600">Performance appears once the first sprint has started.</div></>;
+  if (!sprint) return <><PageHead eyebrow={project.name} title="Team performance" /><TeamMetrics teams={data.teams} teamId={data.teamId} /><div className="card p-8 text-center text-sm text-gray-600">People's numbers appear once a sprint has started.</div></>;
   const started = data.started;
   const rows = data.rows.map((r) => ({ p: r.person, s: { ...r, ts: r.tasks } }));
   const team = rows;
@@ -23,14 +51,16 @@ export default function Performance({ me, query }) {
   const reviews = data.reviews;
   const q = (u) => `/performance?s=${sprint.id}${u ? `&u=${u}` : ""}`;
   return <>
-      <PageHead eyebrow={`${project.name} \xB7 ${sprint.name}${sprint.state === "active" ? " (running)" : ""}`} title="Team performance">
+      <PageHead eyebrow={`${project.name} \xB7 ${data.teams.find((t) => t.id === data.teamId)?.name ?? "All teams"} \xB7 ${sprint.name}${sprint.state === "active" && sprint.id ? " (running)" : ""}`} title="Team performance">
         {started.length > 1 && <div className="flex flex-wrap gap-1">{started.slice(-4).map((s) => <A key={s.id} href={`/performance?s=${s.id}`} className={`btn h-9 ${s.id === sprint.id ? "border-blue-600 bg-blue-50 text-blue-700" : ""}`}>{s.name}</A>)}</div>}
       </PageHead>
+      <TeamMetrics teams={data.teams} teamId={data.teamId} />
+      <h2 className="mb-3 text-lg font-semibold">{data.teamId ? "This sprint" : "Running sprints"}</h2>
       <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {[
     ["Story points done", `${tClosed} / ${tTotal}`, `${tTotal ? Math.round(tClosed / tTotal * 100) : 0}% of committed points`],
     ["Tasks completed", String(rows.reduce((a, r) => a + r.s.done, 0)), `${rows.reduce((a, r) => a + r.s.review, 0)} waiting in review`],
-    ["Stories in sprint", String(data.storyCount), `${fmtDate(sprint.startDate)} \u2013 ${fmtDate(sprint.endDate)}`],
+    ["Stories in sprint", String(data.storyCount), sprint.startDate ? `${fmtDate(sprint.startDate)} \u2013 ${fmtDate(sprint.endDate)}` : "Across all teams"],
     ["People on the team", String(team.length), `${rows.filter((r) => r.s.status === "Needs attention").length} need attention`]
   ].map(([l, v, sub]) => <div key={l} className="card flex flex-col gap-1 p-4"><span className="text-[13px] text-gray-600">{l}</span><span className="text-2xl font-bold">{v}</span><span className="text-xs text-gray-500">{sub}</span></div>)}
       </div>

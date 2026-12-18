@@ -12,6 +12,11 @@ import Performance from './pages/Performance.jsx'
 import Admin from './pages/Admin.jsx'
 import Profile from './pages/Profile.jsx'
 import Settings from './pages/Settings.jsx'
+import Overview from './pages/Overview.jsx'
+import Milestones from './pages/Milestones.jsx'
+import Reviews from './pages/Reviews.jsx'
+import Projects from './pages/Projects.jsx'
+import { canManageProjects } from './rules.js'
 
 const PUBLIC = ['/login', '/forgot', '/reset', '/invite']
 
@@ -21,14 +26,17 @@ export default function App() {
   const loadShell = useCallback(async () => {
     try { setShell(await api('/shell')) } catch { setShell(null) }
   }, [])
-  useEffect(() => { loadShell() }, [loadShell])
+  // Reload on every page change so counts (reviews, notifications) stay fresh.
+  useEffect(() => { loadShell() }, [loadShell, path])
   useEffect(() => {
     const out = () => { setShell(null); if (!PUBLIC.some((p) => window.location.hash.startsWith('#' + p))) go('/login') }
     const refresh = () => loadShell()
+    const signedIn = () => { setShell(undefined); loadShell() }
+    window.addEventListener('kaarya:signedin', signedIn)
     window.addEventListener('kaarya:signedout', out)
     window.addEventListener('kaarya:refresh', refresh)
     const t = setInterval(() => document.visibilityState === 'visible' && loadShell(), 15000)
-    return () => { window.removeEventListener('kaarya:signedout', out); window.removeEventListener('kaarya:refresh', refresh); clearInterval(t) }
+    return () => { window.removeEventListener('kaarya:signedout', out); window.removeEventListener('kaarya:refresh', refresh); window.removeEventListener('kaarya:signedin', signedIn); clearInterval(t) }
   }, [loadShell])
 
   const seg = path.split('/').filter(Boolean)
@@ -43,6 +51,10 @@ export default function App() {
   let page
   switch (seg[0]) {
     case 'stories': page = seg[1] === 'new' ? <NewStory me={me} /> : seg[1] ? <Story me={me} storyKey={seg[1]} query={query} /> : <Stories me={me} />; break
+    case 'overview': page = <Overview me={me} />; break
+    case 'milestones': page = <Milestones me={me} />; break
+    case 'reviews': page = <Reviews />; break
+    case 'projects': page = <Projects me={me} />; break
     case 'calendar': page = <Calendar me={me} query={query} />; break
     case 'performance': page = <Performance me={me} query={query} />; break
     case 'admin': page = <Admin me={me} query={query} />; break
@@ -59,11 +71,12 @@ function NavLink({ href, path, children }) {
 }
 
 function Shell({ shell, path, children }) {
-  const { me, projects, project, notes, unread } = shell
+  const { me, projects, project, notes, unread, teams = [], teamId = 0, reviewsWaiting = 0 } = shell
   const [open, setOpen] = useState(false)
   useEffect(() => setOpen(false), [path])
-  const signOut = async () => { await api('/auth/logout', { method: 'POST' }).catch(() => {}); window.location.hash = '#/login'; window.location.reload() }
-  const switchTo = async (key) => { await api('/projects/switch', { method: 'POST', json: { key } }); go('/board'); refreshAll() }
+  const signOut = async () => { await api('/auth/logout', { method: 'POST' }).catch(() => {}); window.dispatchEvent(new Event('kaarya:signedout')); go('/login') }
+  const switchTo = async (key) => { await api('/projects/switch', { method: 'POST', json: { key } }); go('/overview'); refreshAll() }
+  const switchTeam = async (id) => { await api('/teams/switch', { method: 'POST', json: { id } }); refreshAll() }
   const bell = <Bell items={notes} unread={unread} />
   return (
     <div className="flex min-h-screen flex-wrap content-start">
@@ -81,20 +94,38 @@ function Shell({ shell, path, children }) {
         </div>
         <div id="main-menu" className={`${open ? 'flex' : 'hidden'} min-h-0 flex-1 flex-col gap-1 pt-3 md:flex`}>
           {project && (
-            <div className="mb-3 rounded-xl border border-gray-200 px-3 py-2">
-              <span className="text-[11px] text-gray-500">Project</span>
-              {projects.length > 1 ? (
-                <select value={project.key} onChange={(e) => switchTo(e.target.value)} aria-label="Switch project" className="w-full bg-transparent text-sm font-semibold outline-none">
-                  {projects.map((p) => <option key={p.id} value={p.key}>{p.name}</option>)}
-                </select>
-              ) : <p className="flex items-center gap-2 text-sm font-semibold"><span className="h-2 w-2 rounded-full bg-blue-600" />{project.name}</p>}
+            <div className="mb-3 flex flex-col gap-2 rounded-xl border border-gray-200 px-3 py-2">
+              <label className="flex flex-col">
+                <span className="text-[11px] text-gray-500">Project</span>
+                {projects.length > 1 ? (
+                  <select value={project.key} onChange={(e) => switchTo(e.target.value)} aria-label="Switch project" className="w-full bg-transparent text-sm font-semibold outline-none">
+                    {projects.map((p) => <option key={p.id} value={p.key}>{p.name}</option>)}
+                  </select>
+                ) : <span className="text-sm font-semibold">{project.name}</span>}
+              </label>
+              {teams.length > 0 && (
+                <label className="flex flex-col border-t border-gray-100 pt-2">
+                  <span className="text-[11px] text-gray-500">Team</span>
+                  <span className="flex items-center gap-2">
+                    <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: teams.find((t) => t.id === teamId)?.color || '#98A2B3' }} />
+                    <select value={teamId} onChange={(e) => switchTeam(Number(e.target.value))} aria-label="Switch team" className="w-full bg-transparent text-sm font-semibold outline-none">
+                      <option value={0}>All teams</option>
+                      {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                    </select>
+                  </span>
+                </label>
+              )}
             </div>
           )}
+          <NavLink href="/overview" path={path}>Overview</NavLink>
           <NavLink href="/board" path={path}>Sprint board</NavLink>
-          <NavLink href="/stories" path={path}>All stories</NavLink>
+          <NavLink href="/stories" path={path}>Backlog and sprints</NavLink>
+          <NavLink href="/milestones" path={path}>Milestones</NavLink>
+          <NavLink href="/reviews" path={path}>My reviews{reviewsWaiting > 0 && <span className="ml-auto rounded-full bg-amber-500 px-2 text-xs font-semibold text-white">{reviewsWaiting}</span>}</NavLink>
           <NavLink href="/calendar" path={path}>Calendar</NavLink>
           <NavLink href="/profile" path={path}>My profile</NavLink>
           {me.canPerf && <NavLink href="/performance" path={path}>Team performance</NavLink>}
+          {canManageProjects(me) && <NavLink href="/projects" path={path}>Projects and teams</NavLink>}
           {me.canAdmin && <NavLink href="/admin" path={path}>Admin portal</NavLink>}
           <NavLink href="/settings" path={path}>Notifications</NavLink>
           <div className="mt-auto flex items-center gap-2.5 border-t border-gray-200 pt-3">

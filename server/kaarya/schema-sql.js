@@ -64,3 +64,24 @@ export const SCHEMA_SQL = [
  "CREATE TABLE IF NOT EXISTS \"k_meta\" (\"key\" text PRIMARY KEY, \"value\" text NOT NULL)",
  "INSERT INTO \"k_meta\" VALUES ('schema', '1') ON CONFLICT (\"key\") DO NOTHING"
 ];
+
+// Version 2: teams, milestones and reviewers. Safe to run on a database that already has data.
+export const UPGRADE_2 = [
+ `CREATE TABLE IF NOT EXISTS "k_teams" ("id" serial PRIMARY KEY NOT NULL, "project_id" integer NOT NULL REFERENCES "k_projects"("id") ON DELETE cascade, "name" text NOT NULL, "lead_id" integer REFERENCES "k_users"("id") ON DELETE set null, "color" text DEFAULT '#2563EB' NOT NULL, "created_at" timestamp DEFAULT now() NOT NULL)`,
+ `CREATE TABLE IF NOT EXISTS "k_team_members" ("id" serial PRIMARY KEY NOT NULL, "team_id" integer NOT NULL REFERENCES "k_teams"("id") ON DELETE cascade, "user_id" integer NOT NULL REFERENCES "k_users"("id") ON DELETE cascade)`,
+ `CREATE UNIQUE INDEX IF NOT EXISTS "k_team_user_uq" ON "k_team_members" ("team_id","user_id")`,
+ `CREATE TABLE IF NOT EXISTS "k_milestones" ("id" serial PRIMARY KEY NOT NULL, "project_id" integer NOT NULL REFERENCES "k_projects"("id") ON DELETE cascade, "name" text NOT NULL, "description" text, "due_date" date NOT NULL, "owner_id" integer REFERENCES "k_users"("id") ON DELETE set null, "achieved_at" date, "created_at" timestamp DEFAULT now() NOT NULL)`,
+ `ALTER TABLE "k_sprints" ADD COLUMN IF NOT EXISTS "team_id" integer REFERENCES "k_teams"("id") ON DELETE set null`,
+ `ALTER TABLE "k_stories" ADD COLUMN IF NOT EXISTS "team_id" integer REFERENCES "k_teams"("id") ON DELETE set null`,
+ `ALTER TABLE "k_stories" ADD COLUMN IF NOT EXISTS "milestone_id" integer REFERENCES "k_milestones"("id") ON DELETE set null`,
+ `ALTER TABLE "k_tasks" ADD COLUMN IF NOT EXISTS "reviewer_id" integer REFERENCES "k_users"("id") ON DELETE set null`,
+ `ALTER TABLE "k_tasks" ADD COLUMN IF NOT EXISTS "review_requested_at" timestamp`,
+ `ALTER TABLE "k_tasks" ADD COLUMN IF NOT EXISTS "change_rounds" integer DEFAULT 0 NOT NULL`,
+ // Every existing project gets one team holding everyone, and its sprints and stories move into it.
+ `INSERT INTO "k_teams" ("project_id","name","lead_id") SELECT p.id, p.name || ' Team', (SELECT id FROM k_users WHERE designation = 'Main Admin' ORDER BY id LIMIT 1) FROM k_projects p WHERE NOT EXISTS (SELECT 1 FROM k_teams t WHERE t.project_id = p.id)`,
+ `INSERT INTO "k_team_members" ("team_id","user_id") SELECT t.id, u.id FROM k_teams t CROSS JOIN k_users u WHERE u.active ON CONFLICT DO NOTHING`,
+ `UPDATE "k_sprints" s SET team_id = (SELECT min(id) FROM k_teams t WHERE t.project_id = s.project_id) WHERE team_id IS NULL`,
+ `UPDATE "k_stories" s SET team_id = (SELECT min(id) FROM k_teams t WHERE t.project_id = s.project_id) WHERE team_id IS NULL`,
+ `UPDATE "k_tasks" SET review_requested_at = updated_at WHERE status = 'review' AND review_requested_at IS NULL`,
+ `UPDATE "k_meta" SET value = '2' WHERE key = 'schema'`,
+]

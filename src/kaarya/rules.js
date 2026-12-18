@@ -79,3 +79,22 @@ export {
   passwordOk,
   passwordScore
 };
+
+/** People who can be picked as a task's reviewer: Main Admin, MD, Manager and Team Leads. */
+export const canBeReviewer = (p) => isApprover(p) || p.designation === 'Team Lead'
+/** Who may approve a task: a Manager, MD or Main Admin, or the reviewer assigned to that task. */
+export const canReview = (me, t) => isApprover(me) || (!!t.reviewerId && t.reviewerId === me.id)
+
+/** Milestone status from its due date and its deliverables (stories). */
+export function milestoneStatus(m, deliverables, today) {
+  const total = deliverables.length
+  const done = deliverables.filter((d) => d.done).length
+  if (total && done === total) return (m.achievedAt || today) <= m.dueDate ? 'Achieved' : 'Achieved late'
+  if (m.dueDate < today) return 'Missed'
+  const daysLeft = (new Date(m.dueDate) - new Date(today)) / 864e5
+  const pct = total ? done / total : 0
+  return daysLeft <= 7 && pct < 0.5 ? 'At risk' : 'On track'
+}
+/** Who can create projects and run their teams: the Main Admin, MD and Team Leads (and anyone with Admin rights). */
+export const PROJECT_MAKERS = ['Main Admin', 'MD', 'Team Lead']
+export const canManageProjects = (p) => !!p && (p.canAdmin || PROJECT_MAKERS.includes(p.designation))

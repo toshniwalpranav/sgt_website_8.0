@@ -7,7 +7,9 @@ import {
 import { emailReady, esc, linkTo, notify, sendEmail, vapidPublic } from './notify.js'
 import { createResetLink, endOtherSessions, googleEnabled, newToken } from './auth.js'
 import { getCurrentProject, getNotifications, getPeople, getSprints } from './data.js'
-import { DESIG_DEFAULTS, canManage, grantableDesignations, isApprover, isLeader, passwordOk } from '../../src/kaarya/rules.js'
+import { DESIG_DEFAULTS, canManage, canManageProjects, grantableDesignations, isApprover, isLeader, passwordOk } from '../../src/kaarya/rules.js'
+import { getCurrentTeam, membersByTeam, teamNumbers, waitingFor } from './teams.js'
+import { teams, teamMembers } from './db.js'
 import { timeAgo } from '../../src/kaarya/format.js'
 import { optInt, optStr, str } from './work.js'
 
@@ -23,7 +25,10 @@ const pub = (u) => ({
 export async function shell(req, res) {
   const { list, project } = await getCurrentProject(req)
   const { list: notes, unread } = await getNotifications(req.me.id)
+  const { list: tl, teamId } = await getCurrentTeam(req, project)
+  const waiting = await waitingFor(req.me)
   res.json({
+    teams: tl.map((t) => ({ id: t.id, name: t.name, color: t.color })), teamId, reviewsWaiting: waiting.length,
     me: pub(req.me), projects: list.map((p) => ({ id: p.id, key: p.key, name: p.name })), project: project && { id: project.id, key: project.key, name: project.name },
     notes: notes.map((n) => ({ id: n.id, title: n.title, body: n.body, url: n.url, read: !!n.readAt, ago: timeAgo(n.createdAt) })), unread,
     vapidKey: vapidPublic(),
@@ -36,35 +41,42 @@ export function switchProject(req, res) {
   const key = str(req.body?.key).toUpperCase()
   if (!/^[A-Z]{2,5}$/.test(key)) return bad(res, 'Unknown project.')
   res.cookie('kproject', key, { path: '/', maxAge: 365 * 864e5, sameSite: 'lax' })
+  res.clearCookie('kteam', { path: '/' })
   res.json({})
 }
 
 export async function createProject(req, res) {
+  if (!canManageProjects(req.me)) return bad(res, 'Only the Main Admin, MD or a Team Lead can create projects.', 403)
   const key = str(req.body?.key).toUpperCase(), name = str(req.body?.name)
   if (!/^[A-Z]{2,5}$/.test(key)) return bad(res, 'Key must be 2–5 letters, like SGT.')
   if (!name) return bad(res, 'Enter a project name.')
   if ((await db.select().from(projects).where(eq(projects.key, key))).length) return bad(res, 'That key is already used.')
-  await db.insert(projects).values({ key, name, description: optStr(req.body?.description) })
+  const [p] = await db.insert(projects).values({ key, name: name.slice(0, 80), description: optStr(req.body?.description) }).returning()
+  const teamName = (str(req.body?.team) || `${name} Team`).slice(0, 60)
+  const [t] = await db.insert(teams).values({ projectId: p.id, name: teamName, leadId: req.me.id }).returning()
+  await db.insert(teamMembers).values({ teamId: t.id, userId: req.me.id })
   res.cookie('kproject', key, { path: '/', maxAge: 365 * 864e5, sameSite: 'lax' })
-  res.json({ ok: `Project ${name} created.` })
+  res.cookie('kteam', String(t.id), { path: '/', maxAge: 365 * 864e5, sameSite: 'lax' })
+  res.json({ ok: `Project ${name} created with the team "${teamName}". Add people to the team.` })
 }
 
 /* ---------- admin portal ---------- */
 
 export async function adminData(req, res) {
   const me = req.me
-  const [staff, pending, projectList] = await Promise.all([
+  const [staff, pending, projectList, tl, tm] = await Promise.all([
     db.select().from(users).orderBy(desc(users.active), asc(users.name)),
     db.select().from(invites).where(isNull(invites.acceptedAt)).orderBy(desc(invites.createdAt)),
     db.select().from(projects).orderBy(asc(projects.name)),
+    db.select().from(teams), db.select().from(teamMembers),
   ])
   const emp = staff.find((u) => String(u.id) === String(req.query.emp))
   const openTasks = emp ? (await db.select({ id: tasks.id }).from(tasks).where(and(eq(tasks.ownerId, emp.id), ne(tasks.status, 'done')))).length : 0
   res.json({
     emailReady: emailReady(), grantable: grantableDesignations(me),
-    staff: staff.map((u) => ({ ...pub(u), canManage: canManage(me, u) })),
+    staff: staff.map((u) => ({ ...pub(u), canManage: canManage(me, u), teams: tm.filter((m) => m.userId === u.id).map((m) => tl.find((t) => t.id === m.teamId)?.name).filter(Boolean) })),
     invites: pending.map((i) => ({ id: i.id, name: i.name, email: i.email, designation: i.designation, expiresAt: i.expiresAt, expired: i.expiresAt < new Date() })),
-    projects: projectList.map((p) => ({ id: p.id, key: p.key, name: p.name })),
+    projects: projectList.map((p) => ({ id: p.id, key: p.key, name: p.name, teams: tl.filter((t) => t.projectId === p.id).length })),
     emp: emp ? { ...pub(emp), canManage: canManage(me, emp), openTasks, pendingInvite: pending.find((i) => i.email === emp.email)?.id ?? null } : null,
   })
 }
@@ -182,18 +194,24 @@ export async function changePassword(req, res) {
 export async function performance(req, res) {
   const { project } = await getCurrentProject(req)
   if (!project) return res.json({ project: null })
-  const [all, people] = await Promise.all([getSprints(project.id), getPeople()])
-  const started = all.filter((s) => s.state !== 'planned')
-  const sprint = started.find((s) => String(s.id) === String(req.query.s)) ?? started.find((s) => s.state === 'active') ?? started.at(-1)
-  if (!sprint) return res.json({ project, sprint: null })
-  const team = people.filter((p) => !isLeader(p))
-  const idx = started.indexOf(sprint)
-  const trendSprints = started.slice(Math.max(0, idx - 2), idx + 1)
-  const storyRows = await db.select({ id: stories.id, key: stories.key, title: stories.title, sprintId: stories.sprintId }).from(stories).where(inArray(stories.sprintId, trendSprints.map((s) => s.id)))
+  const { teamId } = await getCurrentTeam(req, project)
+  const [all, people, tn] = await Promise.all([getSprints(project.id), getPeople(), teamNumbers(project)])
+  const scope = teamId ? [teamId] : tn.list.map((t) => t.id)
+  const started = all.filter((s) => s.state !== 'planned' && (!s.teamId || scope.includes(s.teamId))).sort((a, b) => String(a.startDate).localeCompare(String(b.startDate)))
+  const active = started.filter((s) => s.state === 'active')
+  const chosen = teamId ? (started.find((s) => String(s.id) === String(req.query.s)) ?? active[0] ?? started.at(-1)) : null
+  const sprint = chosen || (active.length ? { id: 0, name: `${active.length} running sprints`, state: 'active', startDate: null, endDate: null } : null)
+  if (!sprint) return res.json({ project, teamId, teams: tn.teams, sprint: null })
+  const sprintIds = chosen ? [chosen.id] : active.map((s) => s.id)
+  const members = new Set(scope.flatMap((id) => tn.mem[id] || []))
+  const team = people.filter((p) => !isLeader(p) && members.has(p.id))
+  const trendSprints = (teamId ? started : []).slice(-3)
+  const ids = [...new Set([...sprintIds, ...trendSprints.map((s) => s.id)])]
+  const storyRows = ids.length ? await db.select({ id: stories.id, key: stories.key, title: stories.title, sprintId: stories.sprintId }).from(stories).where(inArray(stories.sprintId, ids)) : []
   const taskRows = storyRows.length ? await db.select().from(tasks).where(inArray(tasks.storyId, storyRows.map((s) => s.id))) : []
   const sprintOf = new Map(storyRows.map((s) => [s.id, s.sprintId]))
-  const inSprint = (sid) => taskRows.filter((t) => sprintOf.get(t.storyId) === sid)
-  const now = inSprint(sprint.id)
+  const now = taskRows.filter((t) => sprintIds.includes(sprintOf.get(t.storyId)))
+  const approvedAll = await db.select({ ownerId: tasks.ownerId, changeRounds: tasks.changeRounds }).from(tasks).where(eq(tasks.decision, 'approved'))
   const rows = team.map((p) => {
     const ts = now.filter((t) => t.ownerId === p.id)
     const done = ts.filter((t) => t.status === 'done')
@@ -201,18 +219,21 @@ export async function performance(req, res) {
     const pct = total ? Math.round((closed / total) * 100) : 0
     const review = ts.filter((t) => t.status === 'review').length
     const status = !ts.length ? 'No work yet' : pct >= 40 || review > 0 || (sprint.state === 'completed' && pct >= 80) ? 'On track' : 'Needs attention'
+    const mine = approvedAll.filter((t) => t.ownerId === p.id)
     return {
       person: { id: p.id, name: p.name, image: p.image, designation: p.designation, responsibility: p.responsibility },
       tasks: ts.map((t) => ({ id: t.id, title: t.title, points: t.points, status: t.status, storyId: t.storyId })), done: done.length, total, closed, pct, review, status,
-      trend: trendSprints.map((s) => ({ name: s.name, v: inSprint(s.id).filter((t) => t.ownerId === p.id && t.status === 'done').reduce((a, t) => a + t.points, 0) })),
+      firstPass: mine.length ? Math.round((mine.filter((t) => !t.changeRounds).length / mine.length) * 100) : null,
+      trend: trendSprints.map((s) => ({ name: s.name, v: taskRows.filter((t) => sprintOf.get(t.storyId) === s.id && t.ownerId === p.id && t.status === 'done').reduce((a, t) => a + t.points, 0) })),
     }
   })
   const sel = rows.find((r) => String(r.person.id) === String(req.query.u))
   const reviews = sel ? await db.select().from(perfReviews).where(eq(perfReviews.userId, sel.person.id)).orderBy(desc(perfReviews.createdAt)).limit(5) : []
   const names = Object.fromEntries((await getPeople(true)).map((p) => [p.id, p.name]))
+  const cur = storyRows.filter((s) => sprintIds.includes(s.sprintId))
   res.json({
-    project, sprint, started: started.slice(-4).map((s) => ({ id: s.id, name: s.name })), rows,
-    stories: storyRows.filter((s) => s.sprintId === sprint.id).map((s) => ({ id: s.id, key: s.key, title: s.title })), storyCount: storyRows.filter((s) => s.sprintId === sprint.id).length,
+    project, teamId, teams: tn.teams, sprint, started: teamId ? started.slice(-4).map((s) => ({ id: s.id, name: s.name })) : [], rows,
+    stories: cur.map((s) => ({ id: s.id, key: s.key, title: s.title })), storyCount: cur.length,
     selected: sel?.person.id ?? null, reviews: reviews.map((r) => ({ id: r.id, rating: r.rating, note: r.note, by: names[r.reviewerId], at: r.createdAt })),
   })
 }
