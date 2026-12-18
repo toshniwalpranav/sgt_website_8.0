@@ -37,7 +37,7 @@ npm run seed                # creates the Main Admin and the SGT project (safe t
 npm run dev
 ```
 
-Open http://localhost:3000 and sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
+Open http://localhost:3000/kaarya and sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
 
 ## 2. Put it online with Vercel
 
@@ -51,14 +51,14 @@ Kaarya lives in the `kaarya/` folder of the website repository, so it is a **sec
    | --- | --- | --- |
    | `DATABASE_URL` | Secret | Your Neon connection string |
    | `AUTH_SECRET` | Secret | The same random text as in `.env` |
-   | `AUTH_URL` | Config | The Kaarya address, e.g. `https://kaarya.sgtech.in` |
-   | `APP_URL` | Config | The same address |
+   | `AUTH_URL` | Config | `https://www.shreegajanantechnologies.com/kaarya/api/auth` |
+   | `APP_URL` | Config | `https://www.shreegajanantechnologies.com/kaarya` |
    | `NEXT_PUBLIC_WEBSITE_URL` | Config | Your website address. This shows the Home button on the sign-in page |
    | `CRON_SECRET` | Secret | Any long random text, for the daily reminder |
 
 4. Click **Deploy**.
 5. Create the admin once. Run `npm run db:push` and `npm run seed` on your computer, with `.env` using the same `DATABASE_URL` as Vercel. Never put `ADMIN_PASSWORD` in Vercel.
-6. In the website's `src/data.js`, set `kaaryaUrl` to the Kaarya address. The website's Sign in button then opens Kaarya.
+6. Kaarya is served on the website's own domain at **/kaarya**. The website's `vercel.json` forwards `/kaarya` to this project: replace `KAARYA-PROJECT.vercel.app` there with this project's Vercel address (Settings → Domains). `kaaryaUrl` in the website's `src/data.js` is already `/kaarya`.
 
 Vercel's free Hobby plan is for personal, non-commercial use. For company use, use Vercel Pro, or deploy the `kaarya` folder to another Next.js host.
 
@@ -66,7 +66,7 @@ Vercel's free Hobby plan is for personal, non-commercial use. For company use, u
 
 | Feature | Keys |
 | --- | --- |
-| Continue with Google | `AUTH_GOOGLE_ID` (Config), `AUTH_GOOGLE_SECRET` (Secret). Redirect URI: `https://YOUR-KAARYA-ADDRESS/api/auth/callback/google` |
+| Continue with Google | `AUTH_GOOGLE_ID` (Config), `AUTH_GOOGLE_SECRET` (Secret). Redirect URI: `https://www.shreegajanantechnologies.com/kaarya/api/auth/callback/google` |
 | Emails (invites, resets, notifications) | `GMAIL_USER` (Config) and `GMAIL_APP_PASSWORD` (Secret): the same Gmail account and App Password the website already uses |
 | Browser push | Run `npm run vapid`, then add `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (Config), `VAPID_PRIVATE_KEY` (Secret), `VAPID_SUBJECT` (Config) |
 

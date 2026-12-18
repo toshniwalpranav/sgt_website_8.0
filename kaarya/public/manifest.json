@@ -2,12 +2,22 @@
   "name": "Kaarya by Shree Gajanan Technologies",
   "short_name": "Kaarya",
   "description": "Plan. Approve. Deliver.",
-  "start_url": "/board",
+  "start_url": "/kaarya/board",
   "display": "standalone",
   "background_color": "#0F1E46",
   "theme_color": "#1E3A8A",
   "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
-  ]
+    {
+      "src": "/kaarya/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/kaarya/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "scope": "/kaarya/"
 }

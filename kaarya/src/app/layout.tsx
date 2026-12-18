@@ -9,8 +9,8 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: { default: "Kaarya", template: "%s · Kaarya" },
   description: "Plan. Approve. Deliver. — the work portal of Shree Gajanan Technologies Pvt Ltd",
-  manifest: "/manifest.json",
-  icons: { icon: "/icon-192.png", apple: "/icon-192.png" },
+  manifest: "/kaarya/manifest.json",
+  icons: { icon: "/kaarya/icon-192.png", apple: "/kaarya/icon-192.png" },
 };
 
 export const viewport: Viewport = { themeColor: "#1E3A8A" };

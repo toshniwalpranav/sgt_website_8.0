@@ -5,8 +5,8 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title, {
       body: data.body,
-      icon: "/icon-192.png",
-      badge: "/icon-192.png",
+      icon: new URL("icon-192.png", self.registration.scope).href,
+      badge: new URL("icon-192.png", self.registration.scope).href,
       data: { url: data.url },
     }),
   );
@@ -14,7 +14,8 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = new URL(event.notification.data?.url || "/", self.location.origin).href;
+  // Links like "/stories/SGT-101" are inside Kaarya, so resolve them under its scope (/kaarya/).
+  const url = new URL(String(event.notification.data?.url || "/").replace(/^\//, ""), self.registration.scope).href;
   event.waitUntil(
     clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
       for (const c of list) {

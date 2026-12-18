@@ -3,6 +3,7 @@
 import { useActionState, useRef, useState } from "react";
 import { addAttachments, removeAttachment } from "@/lib/actions/work";
 import { fmtSize, isUrl, linkLabel } from "@/lib/format";
+import { withBase } from "@/lib/base";
 import { FormMsg, Submit } from "./form-bits";
 
 export type FileItem = { id: number; name: string; size: number };
@@ -35,7 +36,7 @@ export function Attachments({ storyId, taskId, files, links, canEdit, emptyText 
               <span className="truncate text-sm font-medium">{f.name}</span>
               <span className="text-xs text-gray-500">{fmtSize(f.size)}</span>
             </span>
-            <a href={`/api/files/${f.id}`} className="btn h-9 px-3" download>Download</a>
+            <a href={withBase(`/api/files/${f.id}`)} className="btn h-9 px-3" download>Download</a>
             {canEdit && (
               <form action={removeAttachment}><input type="hidden" name="kind" value="file" /><input type="hidden" name="id" value={f.id} />
                 <button aria-label={`Remove ${f.name}`} className="h-9 rounded-lg px-2 text-sm font-semibold text-gray-500 hover:text-red-700">Remove</button>

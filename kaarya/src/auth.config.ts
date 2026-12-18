@@ -2,13 +2,14 @@ import type { NextAuthConfig } from "next-auth";
 
 // Edge-safe part of the auth config, used by middleware (no database here).
 export const authConfig = {
-  pages: { signIn: "/login" },
+  basePath: "/kaarya/api/auth",
+  pages: { signIn: "/kaarya/login" },
   session: { strategy: "jwt", maxAge: 30 * 24 * 60 * 60 },
   trustHost: true,
   providers: [],
   callbacks: {
     authorized({ auth, request }) {
-      const path = request.nextUrl.pathname;
+      const path = request.nextUrl.pathname.replace(/^\/kaarya(?=\/|$)/, "") || "/"; // works with or without the /kaarya prefix
       const isPublic =
         path.startsWith("/login") ||
         path.startsWith("/invite") ||

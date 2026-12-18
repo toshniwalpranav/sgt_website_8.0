@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { withBase } from "@/lib/base";
 import { savePushSubscription, removePushSubscription, sendTestPush } from "@/lib/actions/profile";
 
 function urlBase64ToUint8Array(base64: string) {
@@ -18,7 +19,7 @@ export function PushToggle() {
     (async () => {
       if (!("serviceWorker" in navigator) || !("PushManager" in window) || !key) return setState("unsupported");
       if (Notification.permission === "denied") return setState("denied");
-      const reg = await navigator.serviceWorker.register("/sw.js");
+      const reg = await navigator.serviceWorker.register(withBase("/sw.js"), { scope: withBase("/") });
       const sub = await reg.pushManager.getSubscription();
       setState(sub ? "on" : "off");
     })();
@@ -28,7 +29,7 @@ export function PushToggle() {
     setMsg("");
     const perm = await Notification.requestPermission();
     if (perm !== "granted") return setState(perm === "denied" ? "denied" : "off");
-    const reg = await navigator.serviceWorker.register("/sw.js");
+    const reg = await navigator.serviceWorker.register(withBase("/sw.js"), { scope: withBase("/") });
     const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(key!) });
     const json = sub.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } };
     await savePushSubscription({ endpoint: json.endpoint, keys: json.keys });

@@ -55,4 +55,5 @@ It deploys as a second Vercel project from this same repo. Full steps are in kaa
    For emails (invites, password resets), add the same GMAIL_USER and GMAIL_APP_PASSWORD as this website.
 3. On your computer: `cd kaarya`, `npm install`, fill in `.env`, then `npm run db:push` and `npm run seed` once.
    This creates the Main Admin from ADMIN_EMAIL / ADMIN_PASSWORD. Keep those only in `.env`, never in Vercel.
-4. Put Kaarya's address in `kaaryaUrl` in src/data.js, so this website's Sign in button opens it.
+4. Kaarya opens at https://www.shreegajanantechnologies.com/kaarya. This website's vercel.json forwards /kaarya to the
+   Kaarya project: replace KAARYA-PROJECT.vercel.app (two places) with the Kaarya project's Vercel address.

@@ -14,7 +14,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
       <section className="relative flex min-h-[420px] flex-[1_1_520px] flex-col gap-10 overflow-hidden bg-navy px-6 pb-12 pt-[72px] text-white sm:px-14 sm:pt-12">
         <span aria-hidden="true" className="pointer-events-none absolute -right-[120px] -top-[120px] h-[420px] w-[420px] rounded-full border border-white/10" />
         <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-10 h-[260px] w-[260px] rounded-full border border-white/10" />
-        <a href={site || "/login"} className="relative flex items-center gap-3 self-start rounded-[10px]">
+        <a href={site || "/kaarya/login"} className="relative flex items-center gap-3 self-start rounded-[10px]">
           <KaaryaLogo size={44} />
           <span className="flex flex-col leading-tight">
             <span className="text-2xl font-extrabold tracking-tight">Kaarya</span>

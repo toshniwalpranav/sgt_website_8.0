@@ -11,7 +11,7 @@ import { hashToken, str, type Result } from "./helpers";
 
 export async function loginWithGoogle() {
   if (!googleEnabled) redirect("/login");
-  await signIn("google", { redirectTo: "/" });
+  await signIn("google", { redirectTo: "/kaarya/board" });
 }
 
 export async function loginWithPassword(_: { error: string; email: string } | null, form: FormData) {
@@ -19,7 +19,7 @@ export async function loginWithPassword(_: { error: string; email: string } | nu
   const password = String(form.get("password") ?? "");
   if (!email || !password) return { error: "Enter your work email and password.", email };
   try {
-    await signIn("credentials", { email, password, redirectTo: "/" });
+    await signIn("credentials", { email, password, redirectTo: "/kaarya/board" });
     return null;
   } catch (e) {
     if ((e as { type?: string }).type === "CredentialsSignin") {
@@ -30,7 +30,7 @@ export async function loginWithPassword(_: { error: string; email: string } | nu
 }
 
 export async function logout() {
-  await signOut({ redirectTo: "/login" });
+  await signOut({ redirectTo: "/kaarya/login" });
 }
 
 export async function acceptInvite(_: Result, form: FormData): Promise<Result> {

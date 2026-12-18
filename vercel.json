@@ -1,6 +1,29 @@
 {
-  "rewrites": [{ "source": "/api/(.*)", "destination": "/api" },
-    { "source": "/s/(.*)", "destination": "/api" },
-    { "source": "/ui/(.*)", "destination": "/builder/index.html" }],
-  "functions": { "api/index.js": { "includeFiles": "public/guides/**" } }
+  "rewrites": [
+    {
+      "source": "/kaarya",
+      "destination": "https://sgt-kaarya.vercel.app/kaarya"
+    },
+    {
+      "source": "/kaarya/:path*",
+      "destination": "https://sgt-kaarya.vercel.app/kaarya/:path*"
+    },
+    {
+      "source": "/api/(.*)",
+      "destination": "/api"
+    },
+    {
+      "source": "/s/(.*)",
+      "destination": "/api"
+    },
+    {
+      "source": "/ui/(.*)",
+      "destination": "/builder/index.html"
+    }
+  ],
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "public/guides/**"
+    }
+  }
 }

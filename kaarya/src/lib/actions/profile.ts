@@ -53,7 +53,7 @@ export async function changePassword(_: Result, form: FormData): Promise<Result>
     await db.update(users).set({ passwordHash: await bcrypt.hash(next, 10), sessionVersion: sql`${users.sessionVersion} + 1` })
       .where(eq(users.id, me.id));
     // Other devices are now signed out; sign this one back in with the new password.
-    await signIn("credentials", { email: me.email, password: next, redirectTo: "/profile?pw=1" });
+    await signIn("credentials", { email: me.email, password: next, redirectTo: "/kaarya/profile?pw=1" });
     return null;
   });
 }
@@ -61,7 +61,7 @@ export async function changePassword(_: Result, form: FormData): Promise<Result>
 export async function signOutEverywhere() {
   const me = await requireUser();
   await db.update(users).set({ sessionVersion: sql`${users.sessionVersion} + 1` }).where(eq(users.id, me.id));
-  await signOut({ redirectTo: "/login?everywhere=1" });
+  await signOut({ redirectTo: "/kaarya/login?everywhere=1" });
 }
 
 /* ---------- performance reviews ---------- */
