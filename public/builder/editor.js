@@ -22,7 +22,9 @@ const start = decodeURIComponent(location.hash.slice(1));
 let type = templates[start] ? start : "business", data = structuredClone(templates[type]);
 const current = () => $("preview").firstElementChild?.dataset.page || "home";
 // _edit hides the law-firm disclaimer pop-up while editing; it shows only when its own box is in focus.
-const render = (page = current(), disc = false) => { $("preview").innerHTML = siteHtml({...data, _edit:!disc}, type, page); saveDraft(); };
+// while a Hindi box is in focus the preview shows the Hindi website (viewLang), without changing the saved language
+let viewLang = "";
+const render = (page = current(), disc = false) => { $("preview").innerHTML = siteHtml({...data, _edit:!disc, ...(viewLang ? {lang:viewLang} : {})}, type, page); saveDraft(); };
 
 function el(tag, props = {}){ return Object.assign(document.createElement(tag), props); }
 function shrink(file, max, kind, done){
@@ -48,7 +50,8 @@ const kindSamples = {
   brands:"Brand one\nBrand two\nBrand three\nBrand four"
 };
 
-const pageName = page => (data.menu && data.menu[page]) || PAGE_DEFAULT[page];
+const DEV_PAGE_NAMES = {tm:{seva:"Seva & Puja"}, gs:{seva:"Gau Seva"}};
+const pageName = page => (data.menu && data.menu[page]) || (DEV_PAGE_NAMES[famOf(type)] || {})[page] || PAGE_DEFAULT[page];
 function pagesFor(t = type){ return FORMS[famOf(t)] || FORMS.more; }
 // list-style boxes: which ones are "Title: detail" pairs and what their two boxes say
 const pairHints = key => {
@@ -103,7 +106,62 @@ function itemsField(page, text){
   return box;
 }
 
+// Temple and gaushala designs: every text box has a Hindi box (key + "Hi"); list rows stay in the same order.
+const isDev = (t = type) => ["tm","gs"].includes(famOf(t));
+const DEV_PAIRS = {timings:["When","Time"], aarti:["Aarti","Time"], events:["Festival","Date · detail"], list:["Seva","Price · detail"], schedule:["Time","What happens"], bank:["Detail","Value"], donateFor:["For","What it pays for"], contact:["Phone / Email / Address","Number, email or address"], stats:["Number, e.g. 350+","What it means"], why:["Point","Short explanation"]};
+const DEV_HI = {timings:["कब","समय"], aarti:["आरती","समय"], events:["उत्सव","तारीख़ · विवरण"], list:["सेवा","मूल्य · विवरण"], schedule:["समय","क्या होता है"], bank:["विवरण","मान"], donateFor:["किसके लिए","क्या होता है"], contact:["फ़ोन / ईमेल / पता","मान"], stats:["संख्या","अर्थ"], why:["बिंदु","छोटा विवरण"]};
+const DEV_TEXTAREA = ["intro","about","darshanNote","annadan","adoptNote","donateNote","volunteerIntro","visitIntro","itemsIntro","servicesIntro","donateIntro"];
+function devField(page, key, text){
+  const box = el("div");
+  const show = () => render(page);
+  const draw = () => {
+    box.innerHTML = "";
+    box.append(el("label", {textContent:text}));
+    if (key === "lang"){
+      const s = el("select", {onfocus:show, onchange:e => { data.lang = e.target.value; viewLang = ""; show(); }});
+      s.add(new Option("English (visitors can switch to Hindi)", "en")); s.add(new Option("हिंदी (visitors can switch to English)", "hi"));
+      s.value = data.lang === "hi" ? "hi" : "en"; box.append(s); return;
+    }
+    if (key === "qrImg"){
+      box.append(picker(700, "image/png", v => { data.qrImg = v; draw(); show(); }));
+      if (data.qrImg) box.append(el("img", {src:data.qrImg, height:90}), el("button", {className:"add", textContent:"Remove", onclick:() => { data.qrImg = ""; draw(); show(); }}));
+      return;
+    }
+    if (["upi","upiName","whatsapp"].includes(key)){
+      box.append(el("input", {value:data[key] || "", placeholder:key === "whatsapp" ? "10-digit mobile number" : "", onfocus:show, oninput:e => { data[key] = e.target.value; show(); }}));
+      return;
+    }
+    if (key === "ticker" || DEV_PAIRS[key]){
+      const pair = DEV_PAIRS[key], hiHints = DEV_HI[key];
+      const en = String(data[key] || "").split("\n"), hi = String(data[key + "Hi"] || "").split("\n");
+      while (hi.length < en.length) hi.push("");
+      const store = () => { data[key] = en.join("\n"); data[key + "Hi"] = hi.slice(0, en.length).join("\n"); };
+      const inp = (v, hint, set, lang) => { const i = el("input", {value:v ?? "", placeholder:hint, onfocus:() => { viewLang = lang || "en"; show(); }, oninput:e => { set(e.target.value); store(); show(); }}); if (lang) i.lang = lang; return i; };
+      const two = (arr, i, hints, lang) => { if (!pair) return [inp(arr[i], hints, v => arr[i] = v, lang)]; let [h, ...r] = String(arr[i] || "").split(":"); r = r.join(":").trim(); const join = () => arr[i] = h || r ? `${h.trim()}: ${r}` : ""; return [inp(h, hints[0], v => { h = v; join(); }, lang), inp(r, hints[1], v => { r = v; join(); }, lang)]; };
+      en.forEach((_, i) => {
+        const row = el("div", {className:"row"});
+        row.append(el("small", {textContent:"English"}), ...two(en, i, pair || "Line", ""), el("small", {textContent:"हिंदी"}), ...two(hi, i, hiHints || "हिंदी में", "hi"));
+        const tools = el("div", {className:"rtools"});
+        if (i > 0) tools.append(el("button", {textContent:"Move up", onclick:() => { [en[i - 1], en[i]] = [en[i], en[i - 1]]; [hi[i - 1], hi[i]] = [hi[i], hi[i - 1]]; store(); draw(); show(); }}));
+        tools.append(el("button", {textContent:"Remove", onclick:() => { en.splice(i, 1); hi.splice(i, 1); store(); draw(); show(); }}));
+        row.append(tools);
+        box.append(row);
+      });
+      box.append(el("button", {className:"add", textContent:"+ Add more", onclick:() => { en.push(pair ? "New: " : "New"); hi.push(""); store(); draw(); show(); }}));
+      return;
+    }
+    const tag = DEV_TEXTAREA.includes(key) ? "textarea" : "input";
+    const en = el(tag, {value:data[key] ?? "", onfocus:() => { viewLang = "en"; show(); }, oninput:e => { data[key] = e.target.value; show(); }});
+    const hi = el(tag, {value:data[key + "Hi"] ?? "", placeholder:"हिंदी में लिखें", lang:"hi", onfocus:() => { viewLang = "hi"; show(); }, oninput:e => { data[key + "Hi"] = e.target.value; show(); }});
+    hi.setAttribute("aria-label", text + " in Hindi");
+    box.append(en, el("small", {textContent:"हिंदी"}), hi);
+  };
+  draw();
+  return box;
+}
+
 function field(page, key, text){
+  if (isDev() && !["logo","heroImg","aboutImg","items","photos"].includes(key)) return devField(page, key, text);
   const box = el("div");
   const show = () => render(page, key === "disclaimer" || key === "disclaimerTitle");
   if (key === "items") return itemsField(page, text);
@@ -160,7 +218,8 @@ function field(page, key, text){
 }
 function menuField(page){
   const box = el("div");
-  box.append(el("label", {textContent:"Name in the menu"}), el("input", {value:(data.menu && data.menu[page]) || "", placeholder:page === "extra" ? (data.extraTitle || "More") : cap(page), onfocus:() => render(page), oninput:e => { data.menu = {...(data.menu || {}), [page]:e.target.value}; render(page); }}));
+  box.append(el("label", {textContent:"Name in the menu"}), el("input", {value:(data.menu && data.menu[page]) || "", placeholder:page === "extra" ? (data.extraTitle || "More") : PAGE_DEFAULT[page] || cap(page), onfocus:() => render(page), oninput:e => { data.menu = {...(data.menu || {}), [page]:e.target.value}; render(page); }}));
+  if (isDev()) box.append(el("small", {textContent:"हिंदी"}), el("input", {value:(data.menuHi && data.menuHi[page]) || "", lang:"hi", placeholder:"मेनू में नाम (हिंदी)", onfocus:() => render(page), oninput:e => { data.menuHi = {...(data.menuHi || {}), [page]:e.target.value}; render(page); }}));
   return box;
 }
 const group = (title, open) => { const g = el("details"); g.innerHTML = `<summary>${title}</summary>`; g.open = !!open; return g; };
@@ -210,10 +269,11 @@ function styleGroup(){
   const sel = (key, text, opts) => { const d = el("div"), s = el("select", {onchange:e => { data[key] = e.target.value; show(); }}); for (const [v, t] of opts) s.add(new Option(t, v)); s.value = data[key] || ""; d.append(el("label", {textContent:text}), s); return d; };
   const txt = (key, text, hint, page) => { const d = el("div"); d.append(el("label", {textContent:text}), el("input", {value:data[key] || "", placeholder:hint, onfocus:() => render(page || current()), oninput:e => { data[key] = e.target.value; render(page || current()); }})); return d; };
   g.append(c1, sel("font", "Font style", styleChoices.fonts), sel("corners", "Corners", styleChoices.corners),
-    ...(famOf(type) === "fa" ? [] : [txt("announce", "Top announcement bar", "For example: Free delivery this week"), txt("whatsapp", "WhatsApp number (adds a chat button)", "10-digit mobile number")]),
+    ...(famOf(type) === "fa" || isDev() ? [] : [txt("announce", "Top announcement bar", "For example: Free delivery this week"), txt("whatsapp", "WhatsApp number (adds a chat button)", "10-digit mobile number")]),
     txt("instagram", "Instagram", "Username or link", "contact"), txt("facebook", "Facebook", "Page name or link", "contact"), txt("linkedin", "LinkedIn", "Profile or link", "contact"));
   const vis = el("div"); vis.append(el("label", {textContent:"Show on my website"}));
-  for (const [k, t, p] of [famOf(type) === "nw" ? null : ["hideStats","Highlights","home"],["hideWhy","Why choose us","about"],["hideFaq","Common questions","services"],["hideHours","Working hours","contact"]].concat(isPro(type) && famOf(type) !== "ca" ? [["hideTicker","Scrolling strip","home"]] : [], famOf(type) === "lw" ? [["hideDisclaimer","Disclaimer pop-up","contact"]] : []).filter(Boolean)){
+  const devVis = [["hideStats","Highlights","home"],["hideTicker","Announcements strip","home"]].concat(famOf(type) === "gs" ? [["hideWhy","How we care","about"]] : []);
+  for (const [k, t, p] of isDev() ? devVis : [famOf(type) === "nw" ? null : ["hideStats","Highlights","home"],["hideWhy","Why choose us","about"],["hideFaq","Common questions","services"],["hideHours","Working hours","contact"]].concat(isPro(type) && famOf(type) !== "ca" ? [["hideTicker","Scrolling strip","home"]] : [], famOf(type) === "lw" ? [["hideDisclaimer","Disclaimer pop-up","contact"]] : []).filter(Boolean)){
     const l = el("label", {className:"check"});
     l.append(el("input", {type:"checkbox", checked:!data[k], onchange:e => { data[k] = !e.target.checked; render(p); }}), " " + t);
     vis.append(l);
@@ -232,12 +292,13 @@ function buildFields(){
     g.appendChild(menuField(page));
     $("fields").appendChild(g);
   }
-  $("fields").append(extraGroup(), styleGroup());
+  if (isDev()) $("fields").append(styleGroup()); else $("fields").append(extraGroup(), styleGroup());
   if (open.length) [...$("fields").querySelectorAll("details")].forEach((d, i) => { if (i < open.length) d.open = open[i]; });
 }
 function pick(next){
   const edited = Object.fromEntries(Object.entries(data).filter(([k,v]) => JSON.stringify(v) !== JSON.stringify(templates[type][k])));
   // products, categories and stories belong to one business type: don't carry them into another
+  if (famOf(next) !== famOf(type) && (isDev(next) || isDev(type))) for (const k of Object.keys(edited)) if (!["name","logo","contact","whatsapp","instagram","facebook","linkedin","accent","font","corners","upi","upiName","qrImg"].includes(k)) delete edited[k];
   if (famOf(next) !== famOf(type)) for (const k of ["items","list","ticker","extra","extraKind","extraTitle","extraIntro","menu","photos","stats","why","faq"]) delete edited[k];
   type = next; data = {...structuredClone(templates[type]), ...edited};
   $("fields").innerHTML = "";
@@ -315,8 +376,10 @@ async function open(){
     if (locked){ type = out.template; family = famOf(type); }
     data = structuredClone(templates[type]);
     data.name = out.name || data.name;
+    if (out.name && isDev()) data.nameHi = ""; // the sample Hindi name would be another temple's: the English name shows until they type one
     const rows = [f.phone && `Phone: ${f.phone}`, f.email && `Email: ${f.email}`, f.address && `${famOf(type) === "lw" ? "Office" : "Address"}: ${f.address}`].filter(Boolean);
     if (rows.length) data.contact = rows.join("\n");
+    if (rows.length && isDev()) data.contactHi = [f.phone && `फ़ोन: ${f.phone}`, f.email && `ईमेल: ${f.email}`, f.address && `पता: ${f.address}`].filter(Boolean).join("\n");
     try { const d = JSON.parse(localStorage.getItem(DRAFT)); if (d && templates[d.type] && (!locked || d.type === type)) { type = d.type; family = famOf(type); data = d.data; } } catch {}
     $("choose").hidden = locked;
     $("lock").hidden = !locked;

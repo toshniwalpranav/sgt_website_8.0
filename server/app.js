@@ -134,7 +134,7 @@ const limit = (name, max) => (req, res, next) => {
 const REQUEST_FIELDS = { name: 100, email: 150, phone: 20, business_name: 150, address: 500, business_details: 2000, website_details: 3000 }
 const SITE_TYPES = ['business', 'shop', 'portfolio', 'restaurant', 'clinic', 'school', ...Object.keys(designs)]
 // website designs: names shown to customers and the setup guide (PDF) of each design, in public/guides
-const FAMILY = { ca: 'CA & tax firm', fa: 'Clothing brand', hw: 'Hardware store', lw: 'Law firm / Advocate', nw: 'News / Newspaper' }
+const FAMILY = { ca: 'CA & tax firm', fa: 'Clothing brand', hw: 'Hardware store', lw: 'Law firm / Advocate', nw: 'News / Newspaper', tm: 'Temple / Mandir', gs: 'Gaushala' }
 const designName = t => designs[t]?.name || (t ? t[0].toUpperCase() + t.slice(1) : '')
 const designFamily = t => FAMILY[designs[t]?.family] || 'Other businesses'
 const guideFile = t => `SGT-website-setup-guide-${designName(t).toLowerCase().replace(/[^a-z0-9]+/g, '-')}.pdf`

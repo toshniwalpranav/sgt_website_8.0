@@ -1111,3 +1111,52 @@ main section#delivery.dj{overflow:visible}
 .ky-home:hover{background:#F9FAFB;color:#101828}
 .ky-home:focus-visible{outline:2px solid #2563EB;outline-offset:2px}
 @media(max-width:960px){.ky-shell{position:relative}.ky-side{position:static}.ky-home{top:16px;right:16px;height:36px;padding:0 12px;font-size:13px}.ky-brand{padding-top:72px}}
+
+/* ---------- achievements ---------- */
+.ach{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:40px;align-items:start}
+.ach-media{position:sticky;top:96px}
+.ach-stage{position:relative;aspect-ratio:4/3;border-radius:18px;overflow:hidden;background:#1f1a1a;box-shadow:var(--shadow)}
+.ach-stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%;opacity:0;transition:opacity .7s ease;cursor:zoom-in}
+.ach-stage img.on{opacity:1}
+.ach-nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.88);color:#1f1a1a;font-size:28px;line-height:1;cursor:pointer;display:grid;place-items:center;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.ach-nav.prev{left:12px}.ach-nav.next{right:12px}
+.ach-nav:hover{background:#fff}
+.ach-count{position:absolute;left:12px;bottom:12px;background:rgba(0,0,0,.6);color:#fff;font-size:.8rem;font-weight:600;padding:4px 10px;border-radius:999px}
+.ach-zoom{position:absolute;right:12px;bottom:12px;background:rgba(0,0,0,.6);color:#fff;border:0;font:inherit;font-size:.8rem;font-weight:600;padding:5px 12px;border-radius:999px;cursor:pointer}
+.ach-thumbs{display:flex;gap:10px;margin-top:12px}
+.ach-thumbs button{flex:1;max-width:120px;aspect-ratio:4/3;padding:0;border:2px solid transparent;border-radius:10px;overflow:hidden;cursor:pointer;background:none;opacity:.6;transition:opacity .2s,border-color .2s}
+.ach-thumbs button.on,.ach-thumbs button:hover{opacity:1;border-color:var(--accent)}
+.ach-thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.ach-body h3{font-size:clamp(1.5rem,2.6vw,2rem);line-height:1.2;margin:4px 0 10px}
+.ach-tagline{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 18px;font-weight:700;font-size:1.05rem}
+.ach-tagline span{color:var(--accent)}
+.ach-tagline span:nth-child(2){color:var(--text)}
+.ach-tagline span:nth-child(3){color:#b07a2a}
+[data-theme=dark] .ach-tagline span:nth-child(3){color:var(--gold)}
+.ach-box{position:fixed;inset:0;z-index:200;background:rgba(10,8,7,.92);display:grid;place-items:center;padding:56px 64px}
+.ach-box img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+.ach-close{position:absolute;top:14px;right:16px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.15);color:#fff;font-size:28px;cursor:pointer}
+.ach-box .ach-count{left:50%;transform:translateX(-50%);bottom:16px}
+@media (max-width:860px){.ach{grid-template-columns:1fr;gap:24px}.ach-media{position:static}.ach-box{padding:56px 8px}}
+@media (prefers-reduced-motion:reduce){.ach-stage img{transition:none}}
+.ach-closing{margin-top:18px;padding:14px 18px;border-left:4px solid var(--accent);background:var(--card);border-radius:10px;font-weight:700;color:var(--text)}
+/* gallery: highlight albums */
+.gh{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:var(--shadow);margin-bottom:24px}
+.gh-head{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
+.gh-head>div{max-width:640px}
+.gh-head h3{font-size:clamp(1.3rem,2.4vw,1.7rem);line-height:1.25;margin:2px 0 8px}
+.gh-head .ach-tagline{margin-bottom:8px}.gh-head .text{margin:0}
+.gh-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+.gh-item{position:relative;padding:0;border:0;border-radius:12px;overflow:hidden;cursor:zoom-in;aspect-ratio:4/3;background:#1f1a1a}
+.gh-item img{width:100%;height:100%;object-fit:cover;object-position:50% 40%;display:block;transition:transform .4s}
+.gh-item:hover img{transform:scale(1.04)}
+.gh-n{position:absolute;left:10px;bottom:10px;background:rgba(0,0,0,.6);color:#fff;font-size:.78rem;font-weight:700;width:26px;height:26px;border-radius:50%;display:grid;place-items:center}
+.gh-note{text-align:center;margin:8px auto 0}
+@media (prefers-reduced-motion:reduce){.gh-item img{transition:none}}
+.ach-body .text strong{color:var(--text);font-weight:700}
+/* Nav: Kaarya as a red button (takes the place of the old "Book a Call" button) */
+.links a[href="#/kaarya"]:not(.btn){display:inline-flex;align-items:center;gap:7px;background:var(--accent);color:#fff;padding:8px 16px;border-radius:8px;font-weight:700;border:1px solid var(--accent);white-space:nowrap;transition:background .2s,transform .15s,box-shadow .2s}
+.links a[href="#/kaarya"]:not(.btn):hover,.links a[href="#/kaarya"]:not(.btn).active{background:var(--accent-d);border-color:var(--accent-d);color:#fff;transform:translateY(-1px);box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 35%,transparent)}
+.links a[href="#/kaarya"]:not(.btn)::after{display:none}
+.links a[href="#/kaarya"] svg{width:15px;height:15px;fill:#fff;opacity:.95}
+@media(max-width:960px){.links a[href="#/kaarya"]:not(.btn){margin-top:10px;padding:12px 18px;justify-content:center}}

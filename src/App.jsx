@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import '@fontsource/chakra-petch/latin-700.css'
 import logo from './assets/logo.jpg?inline'
-import { COMPANY, STEPS, SERVICES, WHY, INDUSTRIES, FAQS, ROTATING, JOBS, JOB_DEPARTMENTS, JOB_TYPES, JOB_MODES, PERKS, HIRING_STEPS, GALLERY, GALLERY_CATS, SETTINGS, TECH_GROUPS, TECH_PRESETS } from './data'
+import { COMPANY, STEPS, SERVICES, WHY, INDUSTRIES, FAQS, ROTATING, JOBS, JOB_DEPARTMENTS, JOB_TYPES, JOB_MODES, PERKS, HIRING_STEPS, GALLERY, GALLERY_CATS, SETTINGS, TECH_GROUPS, TECH_PRESETS, ACHIEVEMENTS } from './data'
 import { isoDate, hiddenReason } from './dates'
 import Designs, { pickedDesign } from './Designs'
 import WAY_ART from './wayArt'
@@ -10,7 +10,6 @@ import Kaarya from './Kaarya'
 // Paste your Formspree form ID here (from https://formspree.io/f/XXXXXXX)
 
 const NAV = [
-  ['book', 'Book a Call'],
   ['designs', 'Create Free Website'], // opens Website Designs first; Apply now leads to the request form
   ['gallery', 'Gallery'],
   ['careers', 'Careers'],
@@ -278,7 +277,7 @@ function CursorGlow() {
 }
 
 // Dots on the right edge that show where you are and jump between sections
-const DOTS = [['top', 'Home'], ['tech', 'Tech Stack'], ['delivery', 'How We Deliver'], ['services', 'Services'], ['why', 'Why Us'], ['contact', 'Get in Touch'], ['about', 'About']]
+const DOTS = [['top', 'Home'], ['tech', 'Tech Stack'], ['delivery', 'How We Deliver'], ['services', 'Services'], ['why', 'Why Us'], ['highlights', 'Highlights'], ['contact', 'Get in Touch'], ['about', 'About']]
 function SideDots({ active }) {
   const cur = active || 'top'
   return (
@@ -344,7 +343,7 @@ function Header({ theme, toggleTheme, active }) {
         <nav className={`links ${open ? 'open' : ''}`} aria-label="Main">
           {NAV.map(([id, label]) => (id === 'admin' && COMPANY.adminUrl
             ? <a key={id} href={COMPANY.adminUrl} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>{label}</a>
-            : <a key={id} href={PAGES.includes(id) ? `#/${id}` : `#${id}`} className={active === id ? 'active' : ''} onClick={e => { e.preventDefault(); jump(id) }}>{id === 'designs' && <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H8a2.5 2.5 0 1 1 0-5c3 0 4 5 4 5zM12 7h4a2.5 2.5 0 1 0 0-5c-3 0-4 5-4 5z" /></svg>}{label}</a>
+            : <a key={id} href={PAGES.includes(id) ? `#/${id}` : `#${id}`} className={active === id ? 'active' : ''} onClick={e => { e.preventDefault(); jump(id) }}>{id === 'kaarya' && <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="9.5" y="4" width="5" height="11" rx="1.5"/><rect x="16" y="4" width="5" height="7" rx="1.5"/></svg>}{id === 'designs' && <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H8a2.5 2.5 0 1 1 0-5c3 0 4 5 4 5zM12 7h4a2.5 2.5 0 1 0 0-5c-3 0-4 5-4 5z" /></svg>}{label}</a>
           ))}
         </nav>
         <div className="nav-tools">
@@ -875,6 +874,105 @@ function Why({ onIndustry }) {
         </Reveal>
       </div>
     </section>
+  )
+}
+
+/* ---------- highlights ---------- */
+// Photos play in order, one every 6 seconds, only while the section is on screen. Each time the visitor
+// arrives at the section it starts again from photo 1. Paused while they point at a photo or view it full size.
+function Achievements() {
+  if (!ACHIEVEMENTS.length) return null
+  return (
+    <section id="highlights" className="alt">
+      <div className="wrap">
+        <Reveal>
+          <div className="why-head">
+            <span className="svc-eyebrow">Our journey</span>
+            <SplitText text="Highlights" />
+          </div>
+        </Reveal>
+        {ACHIEVEMENTS.map(a => <Achievement key={a.id} a={a} />)}
+      </div>
+    </section>
+  )
+}
+
+// "**words**" in the text become bold
+const boldStars = t => t.split('**').map((part, k) => (k % 2 ? <strong key={k}>{part}</strong> : part))
+
+function Achievement({ a }) {
+  const [i, setI] = useState(0)
+  const [paused, setPaused] = useState(false)
+  const [big, setBig] = useState(false)
+  const [seen, setSeen] = useState(false)
+  const box = useRef(null)
+  const n = a.photos.length
+  useEffect(() => {
+    const el = box.current
+    if (!el || !('IntersectionObserver' in window)) return setSeen(true)
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) setSeen(true)
+      else { setSeen(false); setI(0) } // back to photo 1 while out of view, so the visitor never sees it jump
+    }, { threshold: 0.25 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+  const to = k => setI((k + n) % n)
+  useEffect(() => {
+    if (n < 2 || !seen || paused || big || reduceMotion()) return
+    const t = setInterval(() => setI(k => (k + 1) % n), 6000)
+    return () => clearInterval(t)
+  }, [n, seen, paused, big, i])
+  useEffect(() => {
+    if (!big) return
+    const key = e => { if (e.key === 'Escape') setBig(false); if (e.key === 'ArrowRight') setI(k => (k + 1) % n); if (e.key === 'ArrowLeft') setI(k => (k - 1 + n) % n) }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [big, n])
+  const p = a.photos[i]
+  return (
+    <article className="ach" ref={box} aria-labelledby={`${a.id}-t`}>
+      <Reveal className="ach-media">
+        <div className="ach-stage" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+          {a.photos.map((ph, k) => (
+            <img key={ph.src} src={ph.src} alt={k === i ? ph.alt : ''} aria-hidden={k !== i} className={k === i ? 'on' : ''} loading={k ? 'lazy' : 'eager'} onClick={() => setBig(true)} />
+          ))}
+          {n > 1 && <>
+            <button className="ach-nav prev" aria-label="Previous photo" onClick={() => to(i - 1)}>‹</button>
+            <button className="ach-nav next" aria-label="Next photo" onClick={() => to(i + 1)}>›</button>
+          </>}
+          <span className="ach-count" aria-live="polite">{i + 1} / {n}</span>
+          <button className="ach-zoom" onClick={() => setBig(true)}>View full photo</button>
+        </div>
+        {n > 1 && (
+          <div className="ach-thumbs" role="group" aria-label="Choose a photo">
+            {a.photos.map((ph, k) => (
+              <button key={ph.src} className={k === i ? 'on' : ''} aria-label={`Photo ${k + 1} of ${n}`} aria-current={k === i} onClick={() => to(k)}>
+                <img src={ph.thumb || ph.src} alt="" loading="lazy" />
+              </button>
+            ))}
+          </div>
+        )}
+      </Reveal>
+      <Reveal className="ach-body" delay={120}>
+        <span className="tag">{a.label}</span>
+        <h3 id={`${a.id}-t`}>{a.title}</h3>
+        <p className="ach-tagline">{a.tagline.map((w, k) => <span key={w}>{w}.</span>)}</p>
+        {a.text.map(t => <p key={t} className="text">{boldStars(t)}</p>)}
+        {a.closing && <p className="ach-closing">{a.closing}</p>}
+      </Reveal>
+      {big && (
+        <div className="ach-box" role="dialog" aria-modal="true" aria-label={`${a.title}, photo ${i + 1} of ${n}`} onClick={e => e.target === e.currentTarget && setBig(false)}>
+          <img src={p.src} alt={p.alt} />
+          <button className="ach-close" aria-label="Close" autoFocus onClick={() => setBig(false)}>×</button>
+          {n > 1 && <>
+            <button className="ach-nav prev" aria-label="Previous photo" onClick={() => to(i - 1)}>‹</button>
+            <button className="ach-nav next" aria-label="Next photo" onClick={() => to(i + 1)}>›</button>
+          </>}
+          <span className="ach-count">{i + 1} / {n}</span>
+        </div>
+      )}
+    </article>
   )
 }
 
@@ -1545,7 +1643,9 @@ function Careers({ role, setRole }) {
 
 /* ---------- gallery ---------- */
 function Gallery() {
-  if (!SETTINGS.galleryUnderMaintenance) return <GalleryPhotos />
+  if (!SETTINGS.galleryUnderMaintenance) return ACHIEVEMENTS.length ? <><GalleryHighlights /><GalleryPhotos more /></> : <GalleryPhotos />
+  // highlight albums are ready even while the rest of the gallery is being updated
+  if (ACHIEVEMENTS.length) return <GalleryHighlights note="More photos are on the way. Please visit again soon." />
   return (
     <section id="gallery">
       <div className="wrap" style={{ textAlign: 'center', maxWidth: 900 }}>
@@ -1565,7 +1665,68 @@ function Gallery() {
   )
 }
 
-function GalleryPhotos() {
+// Albums from the home page Highlights: every photo, in order, opens full size.
+function GalleryHighlights({ note }) {
+  const [open, setOpen] = useState(null) // [album index, photo index]
+  const album = open && ACHIEVEMENTS[open[0]]
+  const step = d => setOpen(([a, k]) => [a, (k + d + ACHIEVEMENTS[a].photos.length) % ACHIEVEMENTS[a].photos.length])
+  useEffect(() => {
+    if (!open) return
+    const on = e => { if (e.key === 'Escape') setOpen(null); if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1) }
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', on)
+    return () => { window.removeEventListener('keydown', on); document.body.style.overflow = '' }
+  }, [!!open])
+  return (
+    <section id="gallery">
+      <div className="wrap">
+        <Reveal>
+          <SplitText text="Gallery" />
+          <p className="sub">A look at our team, our work and the moments that matter to us.</p>
+        </Reveal>
+        {ACHIEVEMENTS.map((a, ai) => (
+          <Reveal key={a.id}>
+            <article className="gh">
+              <div className="gh-head">
+                <div>
+                  <span className="svc-eyebrow">Highlights</span>
+                  <h3>{a.title}</h3>
+                  <p className="ach-tagline">{a.tagline.map(w => <span key={w}>{w}.</span>)}</p>
+                  {a.summary && <p className="text">{a.summary}</p>}
+                </div>
+                <button className="btn ghost" onClick={() => openPage('home', 'highlights')}>Read the full story</button>
+              </div>
+              <div className="gh-grid">
+                {a.photos.map((p, k) => (
+                  <button key={p.src} className="gh-item" onClick={() => setOpen([ai, k])} aria-label={`Open photo ${k + 1} of ${a.photos.length}: ${p.alt}`}>
+                    <img src={p.src} alt={p.alt} loading="lazy" />
+                    <span className="gh-n">{k + 1}</span>
+                  </button>
+                ))}
+              </div>
+            </article>
+          </Reveal>
+        ))}
+        {note && <p className="sub gh-note">{note}</p>}
+      </div>
+      {album && (
+        <div className="gal-lb" role="dialog" aria-modal="true" aria-label={`${album.title}, photo ${open[1] + 1} of ${album.photos.length}`} onClick={() => setOpen(null)}>
+          <figure onClick={e => e.stopPropagation()}>
+            <img src={album.photos[open[1]].src} alt={album.photos[open[1]].alt} />
+            <figcaption><b>{album.title}</b><span>Photo {open[1] + 1} of {album.photos.length}</span></figcaption>
+          </figure>
+          <button className="gal-x" aria-label="Close" autoFocus onClick={() => setOpen(null)}>✕</button>
+          {album.photos.length > 1 && <>
+            <button className="gal-n prev" aria-label="Previous" onClick={e => { e.stopPropagation(); step(-1) }}>‹</button>
+            <button className="gal-n next" aria-label="Next" onClick={e => { e.stopPropagation(); step(1) }}>›</button>
+          </>}
+        </div>
+      )}
+    </section>
+  )
+}
+
+function GalleryPhotos({ more }) {
   const [cat, setCat] = useState('All')
   const [openIdx, setOpenIdx] = useState(-1)
   const items = GALLERY.filter(g => cat === 'All' || g.cat === cat)
@@ -1586,10 +1747,10 @@ function GalleryPhotos() {
     ? <img src={g.src} alt={g.title} loading="lazy" />
     : <div className={`gal-ph c-${GALLERY_CATS.indexOf(g.cat)} ${big ? 'big' : ''}`} role="img" aria-label={g.title}><span>{g.cat}</span></div>
   return (
-    <section id="gallery" className="alt">
+    <section id={more ? 'gallery-photos' : 'gallery'} className="alt">
       <div className="wrap">
         <Reveal>
-          <SplitText text="Gallery" />
+          {more ? <h2>More photos</h2> : <SplitText text="Gallery" />}
           <p className="sub">A look at our work, our team and the moments in between.</p>
         </Reveal>
         <div className="gal-filters" role="tablist" aria-label="Gallery categories">
@@ -1743,7 +1904,7 @@ function ToTop() {
 export default function App() {
   const [theme, toggleTheme] = useTheme()
   const [page, setPage] = useState(router.page)
-  const sectionActive = useActiveSection(['tech', 'delivery', 'services', 'why', 'contact', 'about'], page)
+  const sectionActive = useActiveSection(['tech', 'delivery', 'services', 'why', 'highlights', 'contact', 'about'], page)
   const active = page === 'home' ? sectionActive : page
   useSectionTransitions(page)
   useEffect(() => {
@@ -1804,6 +1965,7 @@ export default function App() {
           <Services onRequest={requestService} openId={openId} clearOpenId={() => setOpenId(null)} />
           <WayOfWorking />
           <Why onIndustry={pickIndustry} />
+          <Achievements />
           <Contact service={service} setService={setService} prefill={prefill} clearPrefill={() => setPrefill('')} />
           <About />
         </main>

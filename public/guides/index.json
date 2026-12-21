@@ -105,6 +105,20 @@
   "file": "SGT-website-setup-guide-local.pdf"
  },
  {
+  "type": "tm-mandir",
+  "design": "Mandir",
+  "note": "Saffron and gold, English and Hindi",
+  "family": "Temple / Mandir",
+  "file": "SGT-website-setup-guide-mandir.pdf"
+ },
+ {
+  "type": "gs-gauseva",
+  "design": "Gau Seva",
+  "note": "Green and earthy, English and Hindi",
+  "family": "Gaushala",
+  "file": "SGT-website-setup-guide-gau-seva.pdf"
+ },
+ {
   "type": "business",
   "design": "Business",
   "note": "Classic",

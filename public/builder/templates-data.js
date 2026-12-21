@@ -308,6 +308,80 @@ for (const [k, t] of Object.entries(templates)) {
   if (f === "nw-") t.items = rows.map(([sec, h, ...r]) => ({sec, h, r:r.join(":"), img:""}));
 }
 
+
+// v4: Temple and Gaushala. Every text box has a Hindi twin (key + "Hi"), lines in the same order.
+templates["tm-mandir"] = {
+  lang:"en", name:"Shri Ganesh Mandir", nameHi:"श्री गणेश मंदिर",
+  tagline:"Since 1878 · Open to all devotees", taglineHi:"सन् 1878 से · सभी भक्तों के लिए खुला",
+  title:"Come for darshan, stay for peace", titleHi:"दर्शन के लिए आइए, शांति साथ ले जाइए",
+  intro:"Write a few lines about your temple: the deity, how old it is and what devotees feel when they visit.", introHi:"अपने मंदिर के बारे में कुछ पंक्तियाँ लिखें: देवता, मंदिर कितना पुराना है और दर्शन से भक्तों को क्या अनुभव होता है।",
+  ticker:"Ganesh Chaturthi: 10 days of special puja\nAnnadan every Sunday, 12 noon\nNew darshan timings from 1 March", tickerHi:"गणेश चतुर्थी: 10 दिन विशेष पूजा\nहर रविवार दोपहर 12 बजे अन्नदान\n1 मार्च से दर्शन का नया समय",
+  stats:"145+: Years of worship\n2,000+: Devotees every day\n12: Festivals a year", statsHi:"145+: वर्षों से पूजा\n2,000+: प्रतिदिन भक्त\n12: वार्षिक उत्सव",
+  ctaText:"Donate", ctaTextHi:"दान करें",
+  bandTitle:"Your offering keeps the lamps lit and the annadan running.", bandTitleHi:"आपका दान दीप जलाए रखता है और अन्नदान चलाता है।",
+  aboutTitle:"About the temple", aboutTitleHi:"मंदिर का परिचय",
+  about:"Write the story of the temple: who built it, the main deity, important rituals and the trust that looks after it today.", aboutHi:"मंदिर की कथा लिखें: किसने बनवाया, मुख्य देवता, प्रमुख अनुष्ठान और आज इसकी देखभाल करने वाला ट्रस्ट।",
+  itemsTitle:"Our priests", itemsTitleHi:"हमारे पुजारी", itemsIntro:"", itemsIntroHi:"",
+  items:[{name:"Pt. Ramesh Joshi", nameHi:"पं. रमेश जोशी", role:"Head priest, 30 years", roleHi:"मुख्य पुजारी, 30 वर्ष", img:""},{name:"Pt. Vinay Kulkarni", nameHi:"पं. विनय कुलकर्णी", role:"Abhishek and havan", roleHi:"अभिषेक और हवन", img:""},{name:"Pt. Suresh Pathak", nameHi:"पं. सुरेश पाठक", role:"Sanskar and vivah puja", roleHi:"संस्कार और विवाह पूजा", img:""}],
+  darshanTitle:"Darshan and aarti", darshanTitleHi:"दर्शन और आरती", darshanIntro:"The temple is open every day of the year.", darshanIntroHi:"मंदिर वर्ष के हर दिन खुला रहता है।",
+  timings:"Morning darshan: 5:30 AM – 12:30 PM\nAfternoon rest: 12:30 PM – 4:00 PM\nEvening darshan: 4:00 PM – 9:30 PM", timingsHi:"सुबह के दर्शन: सुबह 5:30 – दोपहर 12:30\nविश्राम: दोपहर 12:30 – शाम 4:00\nशाम के दर्शन: शाम 4:00 – रात 9:30",
+  aartiTitle:"Aarti timings", aartiTitleHi:"आरती का समय",
+  aarti:"Kakad aarti: 5:30 AM\nMadhyan aarti: 12:00 PM\nSandhya aarti: 7:00 PM\nShej aarti: 9:15 PM", aartiHi:"काकड़ आरती: सुबह 5:30\nमध्यान्ह आरती: दोपहर 12:00\nसंध्या आरती: शाम 7:00\nशेज आरती: रात 9:15",
+  darshanNote:"Please dress modestly and leave footwear at the counter near the gate. Mobile phones on silent inside the sanctum.", darshanNoteHi:"कृपया शालीन वस्त्र पहनें और जूते द्वार के पास काउंटर पर रखें। गर्भगृह में मोबाइल साइलेंट रखें।",
+  servicesTitle:"Seva and puja", servicesTitleHi:"सेवा और पूजा", servicesIntro:"Book a puja for your family. Prices include samagri.", servicesIntroHi:"अपने परिवार के लिए पूजा बुक करें। मूल्य में सामग्री शामिल है।",
+  list:"Abhishek: ₹501 · Every morning, 6–9 AM\nSatyanarayan puja: ₹2,100 · At the temple or your home\nGanesh havan: ₹5,100 · Two hours, with prasad\nNaivedya seva: ₹251 · Offered at madhyan aarti\nVivah puja: ₹11,000 · Call to discuss dates", listHi:"अभिषेक: ₹501 · प्रतिदिन सुबह 6–9\nसत्यनारायण पूजा: ₹2,100 · मंदिर में या आपके घर\nगणेश हवन: ₹5,100 · दो घंटे, प्रसाद सहित\nनैवेद्य सेवा: ₹251 · मध्यान्ह आरती में अर्पित\nविवाह पूजा: ₹11,000 · तारीख़ के लिए कॉल करें",
+  annadanTitle:"Annadan", annadanTitleHi:"अन्नदान", annadan:"Every Sunday at 12 noon we serve a free meal to all. Sponsor a day's annadan for ₹5,001.", annadanHi:"हर रविवार दोपहर 12 बजे सभी को निःशुल्क भोजन। एक दिन का अन्नदान ₹5,001 में करवाएँ।",
+  eventsTitle:"Festivals", eventsTitleHi:"उत्सव", eventsIntro:"Dates for this year. Write your own festivals and dates.", eventsIntroHi:"इस वर्ष की तिथियाँ। अपने उत्सव और तिथियाँ लिखें।",
+  events:"Ganesh Chaturthi: 14 Sep · Ten days of puja and cultural programmes\nNavratri: 2 Oct · Garba every evening in the courtyard\nDiwali deepotsav: 20 Oct · 5,001 lamps around the temple\nMakar Sankranti: 14 Jan · Til-gul prasad for all", eventsHi:"गणेश चतुर्थी: 14 सितंबर · दस दिन पूजा और सांस्कृतिक कार्यक्रम\nनवरात्रि: 2 अक्टूबर · हर शाम प्रांगण में गरबा\nदीपोत्सव: 20 अक्टूबर · मंदिर के चारों ओर 5,001 दीप\nमकर संक्रांति: 14 जनवरी · सभी के लिए तिल-गुड़ प्रसाद",
+  galleryTitle:"Gallery", galleryTitleHi:"गैलरी", galleryIntro:"", galleryIntroHi:"",
+  photos:[{cap:"Main shrine", img:""},{cap:"Evening aarti", img:""},{cap:"Ganesh Chaturthi", img:""},{cap:"Temple courtyard", img:""},{cap:"Annadan", img:""},{cap:"Deepotsav", img:""}],
+  donateTitle:"Donate to the temple", donateTitleHi:"मंदिर को दान करें", donateIntro:"Every rupee goes to daily puja, temple upkeep and annadan.", donateIntroHi:"हर रुपया दैनिक पूजा, मंदिर की देखभाल और अन्नदान में जाता है।",
+  upi:"shriganeshmandir@upi", upiName:"Shri Ganesh Mandir Trust", qrImg:"",
+  bank:"Account name: Shri Ganesh Mandir Trust\nBank: Your bank name\nAccount no.: 0000 0000 0000\nIFSC: ABCD0000000", bankHi:"खाते का नाम: Shri Ganesh Mandir Trust\nबैंक: Your bank name\nखाता संख्या: 0000 0000 0000\nIFSC: ABCD0000000",
+  donateFor:"Daily puja: Flowers, lamps and naivedya for a day\nAnnadan: A Sunday meal for every devotee\nTemple repair: Upkeep of the 145-year-old shrine", donateForHi:"दैनिक पूजा: एक दिन के फूल, दीप और नैवेद्य\nअन्नदान: हर भक्त के लिए रविवार का भोजन\nमंदिर मरम्मत: 145 वर्ष पुराने मंदिर की देखभाल",
+  donateNote:"Donations are eligible for tax benefit under section 80G. Write your trust's 80G number here.", donateNoteHi:"दान पर धारा 80G के तहत कर लाभ मिलता है। यहाँ अपने ट्रस्ट का 80G नंबर लिखें।",
+  contactTitle:"Visit us", contactTitleHi:"हमसे मिलें", contactIntro:"", contactIntroHi:"",
+  contact:"Phone: 00000 00000\nEmail: trust@example.com\nAddress: Temple Road, Your City, Maharashtra 411001", contactHi:"फ़ोन: 00000 00000\nईमेल: trust@example.com\nपता: मंदिर मार्ग, आपका शहर, महाराष्ट्र 411001",
+  whatsapp:"", footerNote:"Shri Ganesh Mandir Trust · Reg. no. 0000", footerNoteHi:"श्री गणेश मंदिर ट्रस्ट · पंजीकरण सं. 0000",
+  menu:{}, menuHi:{}
+};
+templates["gs-gauseva"] = {
+  lang:"en", name:"Shri Krishna Gaushala", nameHi:"श्री कृष्ण गौशाला",
+  tagline:"A home for 350 cows · Since 1994", taglineHi:"350 गायों का घर · सन् 1994 से",
+  title:"Every cow here is cared for for life", titleHi:"यहाँ हर गाय की जीवनभर सेवा होती है",
+  intro:"Write a few lines about your gaushala: where it is, how many cows you look after and why it started.", introHi:"अपनी गौशाला के बारे में कुछ पंक्तियाँ लिखें: कहाँ है, कितनी गायों की सेवा होती है और इसकी शुरुआत क्यों हुई।",
+  ticker:"Gopashtami celebration on 9 Nov\nFree vet camp every first Sunday\nVolunteers welcome on weekends", tickerHi:"9 नवंबर को गोपाष्टमी उत्सव\nहर महीने के पहले रविवार निःशुल्क पशु चिकित्सा शिविर\nसप्ताहांत में सेवादारों का स्वागत है",
+  stats:"350+: Cows in our care\n30 years: Of gau seva\n120: Rescued this year", statsHi:"350+: गायों की सेवा\n30 वर्ष: गौ सेवा के\n120: इस वर्ष बचाई गईं",
+  ctaText:"Donate for gau seva", ctaTextHi:"गौ सेवा के लिए दान करें",
+  bandTitle:"₹1,100 feeds one cow for a month. Give today.", bandTitleHi:"₹1,100 में एक गाय का एक महीने का चारा। आज ही दान करें।",
+  aboutTitle:"About the gaushala", aboutTitleHi:"गौशाला का परिचय",
+  about:"Write how the gaushala started, who runs it and how you care for old, sick and rescued cows.", aboutHi:"लिखें कि गौशाला कैसे शुरू हुई, कौन चलाता है और बूढ़ी, बीमार और बचाई गई गायों की देखभाल कैसे होती है।",
+  whyTitle:"How we care for them", whyTitleHi:"हम सेवा कैसे करते हैं", whyIntro:"", whyIntroHi:"",
+  why:"Fresh fodder: Green grass and dry fodder twice a day\nVet care: A doctor visits every week\nOpen space: Five acres to graze and rest\nNo selling: No cow is ever sold or sent away", whyHi:"ताज़ा चारा: दिन में दो बार हरा और सूखा चारा\nपशु चिकित्सा: हर सप्ताह डॉक्टर आते हैं\nखुली जगह: चरने और आराम के लिए पाँच एकड़\nकभी नहीं बेचतीं: किसी गाय को बेचा या भेजा नहीं जाता",
+  itemsTitle:"Our cows", itemsTitleHi:"हमारी गायें", itemsIntro:"Meet a few of the cows who live here. Sponsor one to pay for her food and care.", itemsIntroHi:"यहाँ रहने वाली कुछ गायों से मिलें। किसी एक के चारे और देखभाल का ख़र्च उठाएँ।",
+  items:[{name:"Gauri", nameHi:"गौरी", breed:"Gir · 8 years", breedHi:"गीर · 8 वर्ष", story:"Rescued from the highway in 2019. Gentle and loves children.", storyHi:"2019 में हाईवे से बचाई गई। शांत स्वभाव, बच्चों से प्रेम।", img:""},{name:"Kamdhenu", nameHi:"कामधेनु", breed:"Sahiwal · 12 years", breedHi:"साहीवाल · 12 वर्ष", story:"Our oldest cow. Retired, cared for with special feed.", storyHi:"हमारी सबसे बुज़ुर्ग गाय। विशेष आहार से देखभाल।", img:""},{name:"Nandini", nameHi:"नंदिनी", breed:"Tharparkar · 3 years", breedHi:"थारपारकर · 3 वर्ष", story:"Born at the gaushala. Playful and always first at feeding time.", storyHi:"गौशाला में जन्मी। चंचल और चारे के समय सबसे आगे।", img:""},{name:"Shyama", nameHi:"श्यामा", breed:"Desi · 6 years", breedHi:"देसी · 6 वर्ष", story:"Recovered from a leg injury with weekly vet care.", storyHi:"साप्ताहिक इलाज से पैर की चोट से ठीक हुई।", img:""}],
+  adoptNote:"Sponsor a cow for ₹2,100 a month. You get a photo of her every month and can visit any time.", adoptNoteHi:"₹2,100 प्रति माह में एक गाय की सेवा लें। हर महीने उसकी फ़ोटो मिलेगी और आप कभी भी मिलने आ सकते हैं।",
+  servicesTitle:"Gau seva", servicesTitleHi:"गौ सेवा", servicesIntro:"Choose a seva. We send a photo of your seva on WhatsApp.", servicesIntroHi:"एक सेवा चुनें। आपकी सेवा की फ़ोटो व्हाट्सऐप पर भेजी जाएगी।",
+  list:"Green fodder for a day: ₹1,100 · Feeds every cow for one meal\nGud and chana: ₹501 · A treat on your special day\nMedicine fund: ₹2,100 · Vet visits and treatment\nSponsor a cow: ₹2,100 a month · Food and care for one cow\nShed repair: ₹11,000 · Roofs and water troughs", listHi:"एक दिन का हरा चारा: ₹1,100 · सभी गायों का एक समय का भोजन\nगुड़ और चना: ₹501 · आपके विशेष दिन पर\nदवा कोष: ₹2,100 · डॉक्टर और इलाज\nएक गाय की सेवा: ₹2,100 प्रति माह · एक गाय का चारा और देखभाल\nगौशाला मरम्मत: ₹11,000 · छत और पानी की कुंडियाँ",
+  scheduleTitle:"Daily feeding and care", scheduleTitleHi:"दैनिक चारा और देखभाल", scheduleIntro:"", scheduleIntroHi:"",
+  schedule:"5:30 AM: Cleaning of sheds and fresh water\n7:00 AM: Green fodder\n11:00 AM: Vet rounds and medicine\n3:00 PM: Dry fodder and grazing\n6:30 PM: Gau aarti and gud-chana", scheduleHi:"सुबह 5:30: गौशाला की सफ़ाई और ताज़ा पानी\nसुबह 7:00: हरा चारा\nसुबह 11:00: डॉक्टर का दौरा और दवा\nदोपहर 3:00: सूखा चारा और चराई\nशाम 6:30: गौ आरती और गुड़-चना",
+  visitTitle:"Visit and volunteer", visitTitleHi:"दर्शन और सेवा", visitIntro:"Families and school groups are welcome. Feed the cows yourself at the feeding times.", visitIntroHi:"परिवारों और स्कूल समूहों का स्वागत है। चारे के समय स्वयं गायों को खिलाएँ।",
+  timings:"Monday to Saturday: 7:00 AM – 6:30 PM\nSunday: 6:00 AM – 7:30 PM\nGau aarti: 6:30 PM daily", timingsHi:"सोमवार से शनिवार: सुबह 7:00 – शाम 6:30\nरविवार: सुबह 6:00 – शाम 7:30\nगौ आरती: प्रतिदिन शाम 6:30",
+  volunteerTitle:"Become a volunteer", volunteerTitleHi:"सेवादार बनें", volunteerIntro:"Fill this in and we will call you to plan your first visit.", volunteerIntroHi:"यह भरें, हम आपको पहली बार आने की योजना के लिए कॉल करेंगे।",
+  helpOptions:"Feeding and cleaning, Medical camp, Festival seva, Office and accounts, Photography", helpOptionsHi:"चारा और सफ़ाई, चिकित्सा शिविर, उत्सव सेवा, कार्यालय और हिसाब, फ़ोटोग्राफ़ी",
+  galleryTitle:"Gallery", galleryTitleHi:"गैलरी", galleryIntro:"", galleryIntroHi:"",
+  photos:[{cap:"Morning feeding", img:""},{cap:"Our sheds", img:""},{cap:"Gopashtami", img:""},{cap:"Vet camp", img:""},{cap:"Calves", img:""},{cap:"Volunteers", img:""}],
+  donateTitle:"Donate for gau seva", donateTitleHi:"गौ सेवा के लिए दान", donateIntro:"Your gift pays for fodder, medicine and shelter.", donateIntroHi:"आपका दान चारा, दवा और आश्रय में लगता है।",
+  upi:"krishnagaushala@upi", upiName:"Shri Krishna Gaushala Trust", qrImg:"",
+  bank:"Account name: Shri Krishna Gaushala Trust\nBank: Your bank name\nAccount no.: 0000 0000 0000\nIFSC: ABCD0000000", bankHi:"खाते का नाम: Shri Krishna Gaushala Trust\nबैंक: Your bank name\nखाता संख्या: 0000 0000 0000\nIFSC: ABCD0000000",
+  donateFor:"Fodder: ₹1,100 feeds every cow for one meal\nMedicine: ₹2,100 pays for a vet visit\nShelter: ₹11,000 repairs a shed", donateForHi:"चारा: ₹1,100 में सभी गायों का एक समय का भोजन\nदवा: ₹2,100 में डॉक्टर का एक दौरा\nआश्रय: ₹11,000 में एक शेड की मरम्मत",
+  donateNote:"Donations are eligible for tax benefit under section 80G. Write your trust's 80G number here.", donateNoteHi:"दान पर धारा 80G के तहत कर लाभ मिलता है। यहाँ अपने ट्रस्ट का 80G नंबर लिखें।",
+  contactTitle:"Find us", contactTitleHi:"हमसे मिलें", contactIntro:"", contactIntroHi:"",
+  contact:"Phone: 00000 00000\nEmail: seva@example.com\nAddress: Gaushala Road, Your Village, Maharashtra 413001", contactHi:"फ़ोन: 00000 00000\nईमेल: seva@example.com\nपता: गौशाला मार्ग, आपका गाँव, महाराष्ट्र 413001",
+  whatsapp:"", footerNote:"Shri Krishna Gaushala Trust · Reg. no. 0000", footerNoteHi:"श्री कृष्ण गौशाला ट्रस्ट · पंजीकरण सं. 0000",
+  menu:{}, menuHi:{}
+};
+
 // Business types shown in the editor. The six original templates stay under "Other businesses".
 const catalog = [
   {id:"ca", label:"CA & tax firm", items:["ca-ledger","ca-clarity","ca-advisory"]},
@@ -315,6 +389,8 @@ const catalog = [
   {id:"hw", label:"Hardware store", items:["hw-workshop","hw-prosupply","hw-toolbox"]},
   {id:"lw", label:"Law firm / Advocate", items:["lw-chambers","lw-counsel","lw-noir"]},
   {id:"nw", label:"News / Newspaper", items:["nw-broadsheet","nw-daily","nw-local"]},
+  {id:"tm", label:"Temple / Mandir", items:["tm-mandir"]},
+  {id:"gs", label:"Gaushala", items:["gs-gauseva"]},
   {id:"more", label:"Other businesses", items:["business","shop","portfolio","restaurant","clinic","school"]}
 ];
 export { templates, catalog }

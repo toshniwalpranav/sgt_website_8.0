@@ -38,6 +38,26 @@ const FORMS = {
     gallery: {galleryTitle:"Heading", photos:"Photo stories"},
     contact: {contactTitle:"Heading", contact:"Newsroom phone, email and address", hours:"Office hours", footerNote:"Footer note (e.g. RNI number, copyright)"}
   },
+  tm: {
+    home: {lang:"Website opens in", logo:"Temple logo", name:"Temple name", tagline:"Tagline (e.g. Since 1878)", title:"Main heading", intro:"Introduction", heroImg:"Temple photo (big, at the top)", ticker:"Announcements strip (one per line)", stats:"Highlights (e.g. 145+ : Years of worship)", ctaText:"Main button text", bandTitle:"Closing message"},
+    about: {aboutTitle:"Heading", about:"Temple history", aboutImg:"Temple or deity photo (optional)", itemsTitle:"Priests heading", items:"Priests (photo, name and role)"},
+    darshan: {darshanTitle:"Heading", darshanIntro:"Short line under the heading", timings:"Darshan timings", aartiTitle:"Aarti heading", aarti:"Aarti timings", darshanNote:"Note for devotees (dress code, footwear)"},
+    seva: {servicesTitle:"Heading", servicesIntro:"Short line under the heading", list:"Puja and seva (with price)", annadanTitle:"Annadan heading", annadan:"Annadan details"},
+    events: {eventsTitle:"Heading", eventsIntro:"Short line under the heading", events:"Festivals (name, date · detail)"},
+    gallery: {galleryTitle:"Heading", photos:"Temple photos"},
+    donate: {donateTitle:"Heading", donateIntro:"Short line under the heading", upi:"UPI ID (e.g. templename@upi)", upiName:"Name shown in UPI apps", qrImg:"UPI QR code photo", bank:"Bank details", donateFor:"What donations pay for", donateNote:"Note (e.g. 80G tax benefit number)"},
+    contact: {contactTitle:"Heading", contact:"Phone, email and address (the address shows on the map)", whatsapp:"WhatsApp number (for puja booking)", footerNote:"Footer note (e.g. trust registration no.)"}
+  },
+  gs: {
+    home: {lang:"Website opens in", logo:"Gaushala logo", name:"Gaushala name", tagline:"Tagline (e.g. A home for 350 cows)", title:"Main heading", intro:"Introduction", heroImg:"Gaushala photo (big, at the top)", ticker:"Announcements strip (one per line)", stats:"Highlights (e.g. 350+ : Cows in our care)", ctaText:"Main button text", bandTitle:"Closing message"},
+    about: {aboutTitle:"Heading", about:"About the gaushala", aboutImg:"Photo (optional)", whyTitle:"Care heading", why:"How you care for the cows"},
+    cows: {itemsTitle:"Heading", itemsIntro:"Short line under the heading", items:"Cows (photo, name, breed and story)", adoptNote:"Sponsor a cow note"},
+    seva: {servicesTitle:"Heading", servicesIntro:"Short line under the heading", list:"Seva options (with amount)", scheduleTitle:"Schedule heading", schedule:"Daily feeding and care schedule"},
+    gallery: {galleryTitle:"Heading", photos:"Gaushala photos"},
+    visit: {visitTitle:"Heading", visitIntro:"Short line under the heading", timings:"Visiting timings", volunteerTitle:"Volunteer heading", volunteerIntro:"Volunteer line", helpOptions:"Volunteer choices (use commas)"},
+    donate: {donateTitle:"Heading", donateIntro:"Short line under the heading", upi:"UPI ID (e.g. gaushala@upi)", upiName:"Name shown in UPI apps", qrImg:"UPI QR code photo", bank:"Bank details", donateFor:"What donations pay for", donateNote:"Note (e.g. 80G tax benefit number)"},
+    contact: {contactTitle:"Heading", contact:"Phone, email and address (the address shows on the map)", whatsapp:"WhatsApp number (for seva, sponsoring and the volunteer form)", footerNote:"Footer note (e.g. trust registration no.)"}
+  },
   more: {
     home: {logo:"Company logo", name:"Website name", title:"Main heading", intro:"Introduction", ctaText:"Main button text", stats:"Highlights"},
     about: {aboutTitle:"Heading", about:"About text", why:"Why choose us"},
@@ -52,12 +72,16 @@ const ITEM_SPEC = {
        cols:[["img","Product photo","img"],["name","Product name"],["price","Price, e.g. ₹1,299"],["old","Old price, to show a sale (optional)"],["tag","Label",["select",["","New","Sale","Bestseller","Few left","Sold out"]]],["note","Short detail, e.g. Linen, S to XL (optional)"]]},
   hw: {add:"+ Add category", blank:{name:"", detail:"", img:""},
        cols:[["img","Photo (optional)","img"],["name","Category, e.g. Power tools"],["detail","What you stock"]]},
+  tm: {add:"+ Add priest", blank:{name:"", nameHi:"", role:"", roleHi:"", img:""},
+       cols:[["img","Photo (optional)","img"],["name","Name, e.g. Pt. Ramesh Joshi"],["nameHi","नाम हिंदी में"],["role","Role, e.g. Head priest"],["roleHi","भूमिका हिंदी में"]]},
+  gs: {add:"+ Add cow", blank:{name:"", nameHi:"", breed:"", breedHi:"", story:"", storyHi:"", img:""},
+       cols:[["img","Cow photo","img"],["name","Name, e.g. Gauri"],["nameHi","नाम हिंदी में"],["breed","Breed and age, e.g. Gir · 8 years"],["breedHi","नस्ल और उम्र हिंदी में"],["story","Her story in one line"],["storyHi","कहानी हिंदी में"]]},
   nw: {add:"+ Add story", blank:{sec:"", h:"", r:"", img:""},
        cols:[["img","Story photo (optional)","img"],["sec","Section, e.g. Sports"],["h","Headline"],["r","Short summary"]]}
 };
 // Which kinds of 6th page each business type offers (law firms: no client reviews, Bar Council rules).
 const EXTRA_KINDS = {ca:["steps","pricing","team"], fa:["steps","reviews","team","pricing"], hw:["pricing","brands","steps","reviews"], lw:["steps","pricing","team"], nw:["pricing","steps","team"]};
-const PAGE_DEFAULT = {home:"Home", about:"About", services:"Services", gallery:"Gallery", contact:"Contact"};
+const PAGE_DEFAULT = {home:"Home", about:"About", services:"Services", gallery:"Gallery", contact:"Contact", darshan:"Darshan", seva:"Seva", events:"Festivals", donate:"Donate", cows:"Our cows", visit:"Visit & volunteer"};
 
 const kindLabel = {steps:"How it works (steps)", pricing:"Prices / packages", team:"Our team", reviews:"Customer reviews", brands:"Brands / clients"};
 // Short notes on what is special about each business type (used by the feature list and the PDF guides).
@@ -67,8 +91,10 @@ const FAMILY_NOTES = {
   hw:["Each product category can have its own photo","6th page can list brands you stock or rental prices"],
   lw:["Advocates: photo, name and role","Disclaimer pop-up with I agree when the website opens (Bar Council of India)","No client reviews: Bar Council rules do not allow them"],
   nw:["Each story: section, headline, summary and its own photo","The section menu is made from your stories","Breaking news strip with its own label"],
+  tm:["Eight pages: Home, About, Darshan, Seva & Puja, Festivals, Gallery, Donate, Contact","English and Hindi: every box has a Hindi box; visitors switch with one button","Puja booking on WhatsApp, UPI donation with QR code, map of the temple"],
+  gs:["Eight pages: Home, About, Our cows, Gau Seva, Gallery, Visit & volunteer, Donate, Contact","English and Hindi: every box has a Hindi box; visitors switch with one button","Cows with photo and story, sponsor a cow, volunteer form on WhatsApp, UPI donation with QR code"],
   more:["Position (left, middle, right) for every heading"]
 };
-const FAMILY_LABEL = {ca:"CA & tax firm", fa:"Clothing brand", hw:"Hardware store", lw:"Law firm / Advocate", nw:"News / Newspaper", more:"Other businesses"};
+const FAMILY_LABEL = {ca:"CA & tax firm", fa:"Clothing brand", hw:"Hardware store", lw:"Law firm / Advocate", nw:"News / Newspaper", tm:"Temple / Mandir", gs:"Gaushala", more:"Other businesses"};
 
 export { FORMS, ITEM_SPEC, EXTRA_KINDS, PAGE_DEFAULT, kindLabel, FAMILY_NOTES, FAMILY_LABEL }

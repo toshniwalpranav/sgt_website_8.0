@@ -623,3 +623,29 @@ export const TECH_GROUPS = [
  }
 ]
 export const TECH_PRESETS = [["Full-stack web", ["TypeScript", "React", "Node.js", "PostgreSQL", "Docker", "AWS"]], ["QA automation", ["Java", "Playwright", "Selenium", "Postman", "Jenkins", "SonarQube"]], ["Cloud and DevOps", ["Docker", "Kubernetes", "Terraform", "GitHub Actions", "Prometheus", "AWS"]], ["Data and APIs", ["SQL", "Python", "PostgreSQL", "Kafka", "Elasticsearch", "Redis"]]]
+
+// Highlights shown on the home page, newest first. Photos live in public/achievements, shown in this order.
+export const ACHIEVEMENTS = [
+  {
+    id: 'mit-wpu-talent',
+    label: 'New talent · MIT-WPU, Pune',
+    title: 'Welcoming New Talent from MIT-WPU, Pune',
+    tagline: ['Technology', 'Talent', 'Transformation'],
+    // **words** between two pairs of stars are shown in bold
+    text: [
+      'At **Shree Gajanan Technologies Pvt. Ltd.**, we believe that great technology begins with great talent. We are delighted to welcome a talented group of engineering students from **Dr. Vishwanath Karad MIT World Peace University (MIT-WPU)**, Pune, to our growing team.',
+      'Our visit to the university was a memorable experience. We were warmly welcomed and honoured with a felicitation by the MIT-WPU team. We sincerely appreciate their hospitality and the opportunity to interact with the university representatives.',
+      'Taking this association forward, **Shree Gajanan Technologies Pvt. Ltd.** and MIT-WPU are **joining hands** with a shared vision of **Technology, Talent and Transformation**.',
+      'Through this collaboration, we aim to connect academic learning with industry practices, encourage innovation, share practical knowledge, and create opportunities for young talent to grow in the technology sector.',
+      'We look forward to building a strong and lasting association with MIT-WPU.',
+    ],
+    closing: "Together, let's shape the future through technology, talent and transformation!",
+    // shown on the Gallery page above the photos
+    summary: 'New engineers from MIT-WPU joined our team, and the university honoured us with a felicitation during our visit.',
+    photos: [
+      { src: '/achievements/mit-wpu-1.jpg', thumb: '/achievements/mit-wpu-1-thumb.jpg', alt: 'Shree Gajanan Technologies team felicitated at MIT-WPU, Pune with a shawl and a memento' },
+      { src: '/achievements/mit-wpu-2.jpg', thumb: '/achievements/mit-wpu-2-thumb.jpg', alt: 'A memento presented to a Shree Gajanan Technologies team member at MIT-WPU, Pune' },
+      { src: '/achievements/mit-wpu-3.jpg', thumb: '/achievements/mit-wpu-3-thumb.jpg', alt: 'A Shree Gajanan Technologies team member receives a shawl and memento at MIT-WPU, Pune' },
+    ],
+  },
+]

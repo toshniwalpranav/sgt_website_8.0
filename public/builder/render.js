@@ -64,7 +64,7 @@ const go = p => `onclick="this.closest('.site').dataset.page='${p}'"`;
 // ---------------------------------------------------------------------------
 
 // Google Fonts used by the new designs and the "Font style" option.
-export const fontsUrl = "https://fonts.googleapis.com/css2?family=Manrope:wght@400;700&family=Sora:wght@600;700&family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&family=Instrument+Serif&family=Cormorant+Garamond:wght@500;600&family=Jost:wght@400;500;600&family=Anton&family=Archivo:wght@400;600;800&family=Archivo+Black&family=Marcellus&family=Mulish:wght@400;600;700&family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=Rubik:wght@400;500;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap";
+export const fontsUrl = "https://fonts.googleapis.com/css2?family=Manrope:wght@400;700&family=Sora:wght@600;700&family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&family=Instrument+Serif&family=Cormorant+Garamond:wght@500;600&family=Jost:wght@400;500;600&family=Anton&family=Archivo:wght@400;600;800&family=Archivo+Black&family=Marcellus&family=Mulish:wght@400;600;700&family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=Rubik:wght@400;500;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Mukta:wght@400;600;700&family=Tiro+Devanagari+Hindi&display=swap";
 
 // The new designs. family: ca = CA & tax firm, fa = clothing brand, hw = hardware store, lw = law firm, nw = newspaper.
 export const designs = {
@@ -82,7 +82,9 @@ export const designs = {
   "lw-noir":     {family:"lw", name:"Noir",       note:"Dark, premium"},
   "nw-broadsheet":{family:"nw", name:"Broadsheet", note:"Classic front page"},
   "nw-daily":    {family:"nw", name:"Daily",      note:"Modern digital news"},
-  "nw-local":    {family:"nw", name:"Local",      note:"Town and community paper"}
+  "nw-local":    {family:"nw", name:"Local",      note:"Town and community paper"},
+  "tm-mandir":   {family:"tm", name:"Mandir",     note:"Saffron and gold, English and Hindi"},
+  "gs-gauseva":  {family:"gs", name:"Gau Seva",   note:"Green and earthy, English and Hindi"}
 };
 
 // Choices shown in the editor's simple "Style" panel.
@@ -493,7 +495,227 @@ ${PAGES.map(p => `.psite[data-page=${p}] .lnk[data-go=${p}]`).join(",")}{opacity
 .psite .cimg{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;margin-bottom:18px}
 `;
 
-export const css = legacyCss + v2Css;
+// ---------------------------------------------------------------------------
+// v4: Temple (tm) and Gaushala (gs) designs. Eight pages each, English and Hindi:
+// every text box has a Hindi twin (key + "Hi"); visitors switch with the language button.
+// ---------------------------------------------------------------------------
+const DEV_PAGES = {
+  tm: ["home","about","darshan","seva","events","gallery","donate","contact"],
+  gs: ["home","about","cows","seva","gallery","visit","donate","contact"]
+};
+const DEV_MENU = {
+  tm: {home:["Home","होम"], about:["About","परिचय"], darshan:["Darshan","दर्शन"], seva:["Seva & Puja","सेवा व पूजा"], events:["Festivals","उत्सव"], gallery:["Gallery","गैलरी"], donate:["Donate","दान"], contact:["Contact","संपर्क"]},
+  gs: {home:["Home","होम"], about:["About","परिचय"], cows:["Our cows","हमारी गायें"], seva:["Gau Seva","गौ सेवा"], gallery:["Gallery","गैलरी"], visit:["Visit & volunteer","दर्शन व सेवादार"], donate:["Donate","दान"], contact:["Contact","संपर्क"]}
+};
+const DEV_UI = {
+  lang:["हिंदी","English"], callNow:["Call now","कॉल करें"], waUs:["WhatsApp us","व्हाट्सऐप करें"], directions:["Open in Google Maps","गूगल मैप में खोलें"],
+  donateNow:["Donate now","दान करें"], payUpi:["Pay with a UPI app","UPI ऐप से भुगतान करें"], copyUpi:["Copy UPI ID","UPI ID कॉपी करें"], copied:["Copied","कॉपी हो गया"],
+  upiId:["UPI ID","UPI आईडी"], bank:["Bank transfer","बैंक ट्रांसफर"], scan:["Scan with any UPI app","किसी भी UPI ऐप से स्कैन करें"],
+  book:["Book on WhatsApp","व्हाट्सऐप पर बुक करें"], callBook:["Call to book","बुकिंग के लिए कॉल करें"], sponsor:["Sponsor this cow","इस गाय की सेवा लें"],
+  send:["Send on WhatsApp","व्हाट्सऐप पर भेजें"], sendMail:["Send by email","ईमेल से भेजें"], yourName:["Your name","आपका नाम"], phone:["Mobile number","मोबाइल नंबर"],
+  help:["How would you like to help?","आप कैसे सेवा करना चाहेंगे?"], date:["Preferred date","पसंदीदा तारीख"], pages:["Pages","पृष्ठ"], contact:["Contact","संपर्क"], follow:["Follow","फ़ॉलो करें"],
+  todayTimes:["Today's timings","आज का समय"], allTimes:["All timings","सभी समय"], upcoming:["Coming up","आगामी उत्सव"], allFest:["All festivals","सभी उत्सव"],
+  meetCows:["Meet our cows","हमारी गायों से मिलें"], seeSeva:["Ways to serve","सेवा के तरीके"], address:["Address","पता"], hours:["Timings","समय"],
+  helpOpts:["Feeding and cleaning, Medical camp, Festival seva, Office and accounts, Photography","चारा और सफ़ाई, चिकित्सा शिविर, उत्सव सेवा, कार्यालय और हिसाब, फ़ोटोग्राफ़ी"]
+};
+const DEV_ART = {
+  tm: `<svg viewBox="0 0 400 320" aria-hidden="true"><circle cx="200" cy="120" r="92" fill="var(--gold)" opacity=".22"/><circle cx="200" cy="120" r="62" fill="var(--gold)" opacity=".28"/><path d="M200 34l10 26h-20z" fill="var(--main)"/><path d="M196 18h8v18h-8z" fill="var(--main)"/><path d="M204 20l22 7-22 7z" fill="var(--main)"/><path d="M150 150c10-40 30-70 50-90 20 20 40 50 50 90z" fill="var(--ink)"/><path d="M120 190c8-26 20-44 34-56h92c14 12 26 30 34 56z" fill="var(--ink)" opacity=".86"/><path d="M96 300V190h208v110z" fill="var(--ink)"/><path d="M178 300v-58a22 22 0 0 1 44 0v58z" fill="var(--gold)"/><path d="M120 214h24v30h-24zM256 214h24v30h-24z" fill="var(--gold)" opacity=".7"/><path d="M70 300h260v12H70z" fill="var(--main)"/><g fill="var(--gold)"><circle cx="130" cy="190" r="4"/><circle cx="160" cy="190" r="4"/><circle cx="240" cy="190" r="4"/><circle cx="270" cy="190" r="4"/></g></svg>`,
+  gs: `<svg viewBox="0 0 400 320" aria-hidden="true"><circle cx="300" cy="80" r="44" fill="var(--gold)" opacity=".9"/><path d="M0 250c80-40 180-40 400-10v80H0z" fill="var(--main)" opacity=".35"/><path d="M0 275c120-30 240-20 400 5v40H0z" fill="var(--main)"/><g fill="var(--ink)"><path d="M120 176c0-26 22-40 60-40h70c22 0 36 12 40 30l14 4c10 3 14 12 10 20l-8 14c-4 6-12 8-20 4l-8-4c-6 16-16 26-30 30v44h-14v-40h-62v40h-14v-44c-24-8-38-26-38-58z"/><path d="M300 160l14-22 6 4-10 20zM312 168l24-12 3 6-22 12z"/><path d="M118 176c-12 6-16 22-12 40l6-2c-2-14 0-26 8-32z"/></g><circle cx="304" cy="176" r="3" fill="#fff"/><path d="M150 162h60" stroke="#fff" stroke-width="4" opacity=".25"/></svg>`
+};
+const DEV_CSS_PAGES = [...new Set([...DEV_PAGES.tm, ...DEV_PAGES.gs])];
+const devCss = `
+.dsite{--fd:Marcellus,"Tiro Devanagari Hindi",Georgia,serif;--fb:Mulish,Mukta,system-ui,sans-serif;--r:18px;font-family:var(--fb);background:var(--bg);color:var(--ink);min-height:100vh;display:flex;flex-direction:column;container-type:inline-size;font-size:16px;line-height:1.6}
+.dsite.tm-mandir{--bg:#fff8ee;--soft:#fbecd6;--ink:#3a0f0b;--main:#b9461a;--gold:#d4a12a;--deep:#6e1a12}
+.dsite.gs-gauseva{--bg:#f7f4e8;--soft:#e9efd9;--ink:#1d2a18;--main:#3f7a33;--gold:#e0a22b;--deep:#23431c;--fd:Rubik,Mukta,system-ui,sans-serif}
+.dsite.f-modern{--fd:Inter,Mukta,system-ui,sans-serif}.dsite.f-elegant{--fd:"Cormorant Garamond","Tiro Devanagari Hindi",Georgia,serif}.dsite.f-bold{--fd:"Barlow Condensed",Mukta,Impact,sans-serif}.dsite.f-friendly{--fd:Rubik,Mukta,system-ui,sans-serif}
+.dsite.r-sharp{--r:3px}.dsite.r-soft{--r:10px}.dsite.r-round{--r:28px}
+.dsite *{box-sizing:border-box}
+.dsite[data-lang=hi] .l-en,.dsite:not([data-lang=hi]) .l-hi{display:none}
+.dsite :is(h1,h2,h3,.brand){font-family:var(--fd);font-weight:600;margin:0;line-height:1.15}
+.dsite p{margin:0;white-space:pre-line}
+.dsite button,.dsite input,.dsite select{font:inherit}
+.dsite .ann{background:var(--deep);color:#fff;text-align:center;font-size:14px;font-weight:600;padding:8px 5%}
+.dsite nav{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:4px;padding:12px 5%;background:var(--bg);box-shadow:0 1px 0 #0000001a}
+.dsite .brand{display:flex;align-items:center;gap:10px;font-size:22px;margin-right:auto;color:var(--deep)}
+.dsite .brand img{height:44px;max-width:120px;object-fit:contain}
+.dsite .links{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.dsite .links button{border:0;background:none;color:var(--ink);padding:8px 12px;border-radius:99px;cursor:pointer;white-space:nowrap;font-weight:600;font-size:15px}
+.dsite .lang{border:1.5px solid var(--main);background:none;color:var(--main);padding:7px 12px;border-radius:99px;cursor:pointer;font-weight:700;white-space:nowrap}
+.dsite .tick{background:var(--main);color:#fff;overflow:hidden;white-space:nowrap;font-weight:600;font-size:15px}
+.dsite .tick div{display:inline-block;padding:9px 0;animation:dvtick 40s linear infinite}
+.dsite .tick span{margin:0 28px}.dsite .tick span::before{content:"✦ ";color:var(--gold)}
+@keyframes dvtick{to{transform:translateX(-50%)}}
+.dsite .page{display:none}
+${DEV_CSS_PAGES.map(p => `.dsite[data-page=${p}] .page.${p}`).join(",")}{display:block}
+${DEV_CSS_PAGES.map(p => `.dsite[data-page=${p}] .links [data-go=${p}]`).join(",")}{display:inline-block;background:var(--main);color:#fff}
+.dsite .in{max-width:1180px;margin:0 auto;padding:64px 5%}
+.dsite .alt{background:var(--soft)}
+.dsite .sh{margin-bottom:28px;max-width:62ch}.dsite .sh h2{font-size:clamp(30px,4.4cqw,46px);color:var(--deep)}.dsite .sh p{margin-top:10px;font-size:17px;opacity:.85}
+.dsite .hero .hin{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:40px;align-items:center;padding-top:56px}
+.dsite .eyebrow{display:inline-block;color:var(--main);font-weight:700;margin-bottom:12px}
+.dsite h1{font-size:clamp(36px,6cqw,64px);color:var(--deep)}
+.dsite .hero p{font-size:18px;margin-top:16px;max-width:52ch}
+.dsite .art{border-radius:var(--r);overflow:hidden;aspect-ratio:5/4;background:var(--soft);display:grid;place-items:center}
+.dsite .art svg{width:90%;height:90%}.dsite .art img{width:100%;height:100%;object-fit:cover}
+.dsite .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.dsite .btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:99px;padding:13px 24px;background:var(--main);color:#fff;font-weight:700;cursor:pointer;text-decoration:none;font-size:16px}
+.dsite .btn.ghost{background:none;color:var(--main);box-shadow:inset 0 0 0 2px var(--main)}
+.dsite .btn.gold{background:var(--gold);color:#2b1a00}
+.dsite .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-top:40px}
+.dsite .stat{background:#fff;border-radius:var(--r);padding:18px 20px;border-left:5px solid var(--gold)}
+.dsite .stat b{display:block;font-family:var(--fd);font-size:30px;color:var(--main)}
+.dsite .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:18px}
+.dsite .card{background:#fff;border-radius:var(--r);padding:22px;box-shadow:0 1px 0 #0000000f}
+.dsite .card h3{font-size:22px;color:var(--deep);margin-bottom:6px}
+.dsite .card .price{display:inline-block;margin:6px 0 10px;font-weight:800;color:var(--main);font-size:18px}
+.dsite .card .btn{margin-top:14px;padding:10px 18px;font-size:15px}
+.dsite .times{background:#fff;border-radius:var(--r);overflow:hidden}
+.dsite .times h3{background:var(--deep);color:#fff;padding:14px 20px;font-size:20px}
+.dsite .times li{display:flex;justify-content:space-between;gap:16px;padding:12px 20px;border-bottom:1px solid #0000000d}
+.dsite .times ul{list-style:none;margin:0;padding:0}.dsite .times li b{white-space:nowrap;color:var(--main)}
+.dsite .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:22px;align-items:start}
+.dsite .note{margin-top:18px;background:#fff;border-left:5px solid var(--gold);border-radius:var(--r);padding:14px 18px}
+.dsite .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:start}
+.dsite .split p{font-size:17px}
+.dsite .aimg{width:100%;border-radius:var(--r);margin-top:22px;aspect-ratio:4/3;object-fit:cover}
+.dsite .people{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:18px;margin-top:20px}
+.dsite .person{background:#fff;border-radius:var(--r);padding:20px;text-align:center}
+.dsite .av{width:104px;height:104px;border-radius:50%;margin:0 auto 12px;background:var(--soft);display:grid;place-items:center;font:600 30px var(--fd);color:var(--main);overflow:hidden;border:3px solid var(--gold)}
+.dsite .av img{width:100%;height:100%;object-fit:cover}
+.dsite .person span{display:block;font-size:14px;opacity:.75}
+.dsite .ev{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;background:#fff;border-radius:var(--r);padding:16px 20px}
+.dsite .ev .dt{background:var(--main);color:#fff;border-radius:calc(var(--r) - 4px);padding:10px 14px;font-weight:800;text-align:center;min-width:110px;font-size:14px}
+.dsite .evs{display:grid;gap:12px}
+.dsite .gal{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}
+.dsite .gal figure{margin:0;background:#fff;border-radius:var(--r);overflow:hidden}
+.dsite .gal img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.dsite .gal .ph{aspect-ratio:4/3;display:grid;place-items:center;background:var(--soft);color:var(--deep);font-weight:700;padding:12px;text-align:center}
+.dsite figcaption{padding:10px 14px;font-weight:700}
+.dsite .cow{background:#fff;border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
+.dsite .cow .cimg{aspect-ratio:4/3;background:var(--soft);display:grid;place-items:center}
+.dsite .cow .cimg img{width:100%;height:100%;object-fit:cover}.dsite .cow .cimg svg{width:70%}
+.dsite .cow div.t{padding:18px 20px;flex:1}.dsite .cow h3{font-size:24px;color:var(--deep)}.dsite .cow .breed{color:var(--main);font-weight:700;font-size:14px}
+.dsite .cow .btn{margin:0 20px 20px;justify-content:center}
+.dsite .sched{list-style:none;margin:0;padding:0;border-left:3px solid var(--gold);margin-left:8px}
+.dsite .sched li{position:relative;padding:0 0 18px 24px}.dsite .sched li::before{content:"";position:absolute;left:-9px;top:4px;width:15px;height:15px;border-radius:50%;background:var(--main);border:3px solid var(--bg)}
+.dsite .sched b{display:block;color:var(--main)}
+.dsite form.vol{background:#fff;border-radius:var(--r);padding:22px;display:grid;gap:12px}
+.dsite form.vol label{display:grid;gap:4px;font-weight:600;font-size:14px}
+.dsite form.vol :is(input,select){padding:11px 12px;border:1.5px solid #0000002a;border-radius:10px;background:#fff;color:var(--ink);font-size:16px}
+.dsite .give{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px}
+.dsite .qr{background:#fff;border-radius:var(--r);padding:22px;text-align:center}
+.dsite .qr img{width:220px;max-width:100%;aspect-ratio:1;object-fit:contain;border-radius:10px;border:1px solid #0000001a}
+.dsite .qrph{width:220px;max-width:100%;aspect-ratio:1;margin:8px auto 0;border:2px dashed #0000003a;border-radius:10px;display:grid;place-items:center;padding:16px;font-size:14px;opacity:.7}
+.dsite .qr .id{font:700 18px ui-monospace,monospace;background:var(--soft);border-radius:10px;padding:10px;margin:12px 0;overflow-wrap:anywhere}
+.dsite .rows{display:grid;gap:4px}.dsite .rows div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed #00000022;padding:8px 0}.dsite .rows span{opacity:.7}
+.dsite .crow{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid #0000000f}
+.dsite .crow small{display:block;opacity:.65}.dsite .crow a{color:var(--deep);font-weight:700;overflow-wrap:anywhere}
+.dsite .crow svg,.dsite .btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;flex:none}
+.dsite .map{border-radius:var(--r);overflow:hidden;background:var(--soft);min-height:300px;display:grid}
+.dsite .map iframe{width:100%;height:100%;min-height:300px;border:0}
+.dsite .band{background:var(--deep);color:#fff}.dsite .band .in{display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between;padding:48px 5%}
+.dsite .band h2{font-size:clamp(26px,3.6cqw,40px);color:#fff;max-width:28ch}
+.dsite footer{background:#1a0e0a;color:#f3e9dc;margin-top:auto}.dsite.gs-gauseva footer{background:#142211}
+.dsite footer .in{display:grid;grid-template-columns:2fr 1fr 1.4fr;gap:28px;padding:48px 5% 20px}
+.dsite footer h4{margin:0 0 10px;font-size:14px;opacity:.7}.dsite footer button{background:none;border:0;color:inherit;padding:3px 0;cursor:pointer;display:block}
+.dsite footer a{color:inherit}.dsite .fbot{grid-column:1/-1;border-top:1px solid #ffffff22;padding-top:14px;font-size:14px;opacity:.8}
+.dsite .wa{position:sticky;bottom:18px;align-self:flex-end;margin:-74px 18px 18px auto;width:56px;height:56px;border-radius:50%;background:#25d366;display:grid;place-items:center;z-index:9;box-shadow:0 6px 20px #0004}
+.dsite .wa svg{width:30px;height:30px}
+@container (max-width:1240px){.dsite nav{flex-wrap:wrap;row-gap:8px}.dsite .links{order:3;width:100%}}
+@container (max-width:760px){.dsite .hero .hin,.dsite .split{grid-template-columns:1fr}.dsite .in{padding:44px 5%}.dsite footer .in{grid-template-columns:1fr}.dsite nav{flex-wrap:wrap}.dsite .links{order:3;width:100%}.dsite .ev{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.dsite .tick div{animation:none}}
+`;
+
+function devHtml(d, type, page){
+  const fam = designs[type].family, P = DEV_PAGES[fam];
+  if (!P.includes(page)) page = "home";
+  const pic = v => String(v || "").startsWith("data:image/") ? esc(v) : "";
+  const bi = (en, hi) => { en = String(en ?? ""); hi = String(hi ?? "").trim(); return hi && hi !== en.trim() ? `<span class="l-en">${esc(en)}</span><span class="l-hi">${esc(hi)}</span>` : esc(en); };
+  const T = k => bi(d[k], d[k + "Hi"]);
+  const u = k => bi(DEV_UI[k][0], DEV_UI[k][1]);
+  const go = p => `onclick="var s=this.closest('.dsite');s.dataset.page='${p}';s.scrollIntoView()"`;
+  const menu = p => bi((d.menu && d.menu[p]) || DEV_MENU[fam][p][0], (d.menuHi && d.menuHi[p]) || DEV_MENU[fam][p][1]);
+  const rowsOf = k => { const en = String(d[k] || "").split("\n"), hi = String(d[k + "Hi"] || "").split("\n"); return en.map((x, i) => { const [h, ...r] = x.split(":"); const [hh, ...rh] = String(hi[i] || "").split(":"); return {h:h.trim(), r:r.join(":").trim(), hh:(hh || "").trim(), rh:rh.join(":").trim()}; }).filter(x => x.h || x.r); };
+  const {cls, style} = styleOpts(d, false);
+  const wa = waLink(d);
+  const contacts = rowsOf("contact");
+  const phoneRow = contacts.find(x => /phone|mobile|call|फ़ोन|फोन/i.test(x.h));
+  const phone = phoneRow && phoneRow.r.replace(/[^\d+]/g, "").length >= 6 ? phoneRow.r.replace(/[^\d+]/g, "") : "";
+  const emailRow = contacts.find(x => /mail/i.test(x.h) && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.r));
+  const addrRow = contacts.find(x => /address|visit|location|पता/i.test(x.h));
+  const mapUrl = addrRow ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(addrRow.r) : "";
+  const tel = phone ? `<a class="btn" href="tel:${esc(phone)}">${ico("phone")}${u("callNow")}</a>` : "";
+  const waBtn = wa ? `<a class="btn ghost" href="${wa}" target="_blank" rel="noopener">${u("waUs")}</a>` : "";
+  const waText = t => wa ? esc(wa + "?text=" + encodeURIComponent(t)) : "";
+  const logo = pic(d.logo) ? `<img src="${pic(d.logo)}" alt="">` : "";
+  const nav = P.map(p => `<button data-go="${p}" ${go(p)}>${menu(p)}</button>`).join("");
+  const tick = lines(d.ticker).length && !d.hideTicker ? (() => { const en = lines(d.ticker), hi = lines(d.tickerHi); const items = en.map((x, i) => `<span>${bi(x, hi[i])}</span>`).join(""); return `<div class="tick" aria-label="Announcements"><div>${items}${items}</div></div>`; })() : "";
+  const stats = d.hideStats ? "" : `<div class="stats">${rowsOf("stats").map(x => `<div class="stat"><b>${bi(x.h, x.hh)}</b><span>${bi(x.r, x.rh)}</span></div>`).join("")}</div>`;
+  const timeList = (k, title) => `<div class="times"><h3>${title}</h3><ul>${rowsOf(k).map(x => `<li><span>${bi(x.h, x.hh)}</span><b>${bi(x.r, x.rh)}</b></li>`).join("")}</ul></div>`;
+  const card = (x, extra = "") => `<div class="card"><h3>${bi(x.h, x.hh)}</h3>${x.r ? `<p>${bi(x.r, x.rh)}</p>` : ""}${extra}</div>`;
+  const priced = (x, extra) => { const [pe, ...re] = x.r.split("·"), [ph, ...rh] = x.rh.split("·"); return re.length ? `<div class="card"><h3>${bi(x.h, x.hh)}</h3><span class="price">${bi(pe.trim(), (ph || "").trim())}</span><p>${bi(re.join("·").trim(), rh.join("·").trim())}</p>${extra}</div>` : card(x, extra); };
+  const items = Array.isArray(d.items) ? d.items : [];
+  const initials = n => String(n || "").split(/\s+/).filter(w => /^[\p{L}]/u.test(w) && !/^(shri|sri|pt|pandit|acharya|dr)\.?$/i.test(w)).slice(0, 2).map(w => w[0]).join("").toUpperCase();
+  const cowSvg = `<svg viewBox="0 0 400 320" aria-hidden="true"><g fill="var(--main)" opacity=".55"><path d="M120 176c0-26 22-40 60-40h70c22 0 36 12 40 30l14 4c10 3 14 12 10 20l-8 14c-4 6-12 8-20 4l-8-4c-6 16-16 26-30 30v44h-14v-40h-62v40h-14v-44c-24-8-38-26-38-58z"/><path d="M300 160l14-22 6 4-10 20zM312 168l24-12 3 6-22 12z"/></g></svg>`;
+  const photos = (d.photos || []).map(x => pic(x.img) ? `<figure><img src="${pic(x.img)}" alt="${esc(x.cap)}" loading="lazy"><figcaption>${esc(x.cap)}</figcaption></figure>` : `<figure><div class="ph">${esc(x.cap)}</div></figure>`).join("");
+
+  // donate: UPI QR, UPI app button, bank details
+  const upi = /^[\w.\-]{2,}@[\w.\-]{2,}$/.test(String(d.upi || "").trim()) ? String(d.upi).trim() : "";
+  const upiLink = upi ? `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(d.upiName || d.name || "")}&cu=INR` : "";
+  const donate = `<div class="give">
+<div class="qr"><h3>${u("scan")}</h3>${pic(d.qrImg) ? `<img src="${pic(d.qrImg)}" alt="UPI QR code">` : d._edit ? `<div class="qrph">Upload your UPI QR code in the Donate page boxes</div>` : ""}${upi ? `<div class="id">${esc(upi)}</div><div class="btns" style="justify-content:center;margin-top:8px"><a class="btn" href="${esc(upiLink)}">${u("payUpi")}</a><button class="btn ghost" onclick="navigator.clipboard&&navigator.clipboard.writeText('${esc(upi)}');this.textContent=this.closest('.dsite').dataset.lang==='hi'?'कॉपी हो गया':'Copied'">${u("copyUpi")}</button></div>` : ""}</div>
+<div class="card"><h3>${u("bank")}</h3><div class="rows">${rowsOf("bank").map(x => `<div><span>${bi(x.h, x.hh)}</span><b>${esc(x.r)}</b></div>`).join("")}</div>${d.donateNote ? `<p class="note">${T("donateNote")}</p>` : ""}</div>
+</div>${rowsOf("donateFor").length ? `<div class="cards" style="margin-top:22px">${rowsOf("donateFor").map(x => card(x, wa ? `<a class="btn gold" href="${waText("Donation: " + x.h)}" target="_blank" rel="noopener">${u("donateNow")}</a>` : "")).join("")}</div>` : ""}`;
+
+  // seva / puja cards with booking
+  const seva = rowsOf("list").map(x => priced(x, wa ? `<a class="btn" href="${waText((fam === "tm" ? "I would like to book: " : "I would like to offer: ") + x.h)}" target="_blank" rel="noopener">${fam === "tm" ? u("book") : u("donateNow")}</a>` : phone ? `<a class="btn" href="tel:${esc(phone)}">${u("callBook")}</a>` : "")).join("");
+
+  // volunteer form (gaushala): opens WhatsApp or email with the details filled in
+  const sendTo = wa ? wa + "?text=" : emailRow ? `mailto:${emailRow.r}?subject=${encodeURIComponent("Volunteer request")}&body=` : "";
+  const helpOpts = (d.helpOptions ? String(d.helpOptions) : DEV_UI.helpOpts[0]).split(",").map(s => s.trim()).filter(Boolean);
+  const helpHi = (d.helpOptionsHi ? String(d.helpOptionsHi) : DEV_UI.helpOpts[1]).split(",").map(s => s.trim());
+  const form = sendTo ? `<form class="vol" onsubmit="event.preventDefault();var e=this.elements,t=[${esc(JSON.stringify("Volunteer request: " + (d.name || "")))},'Name: '+e.n.value,'Mobile: '+e.p.value,'Help: '+e.h.value,'Date: '+e.d.value].join('\\n');window.open(${esc(JSON.stringify(sendTo))}+encodeURIComponent(t),'_blank')">
+<label>${u("yourName")}<input name="n" required autocomplete="name"></label><label>${u("phone")}<input name="p" required type="tel" inputmode="tel" autocomplete="tel"></label>
+<label>${u("help")}<select name="h">${helpOpts.map((o, i) => `<option value="${esc(o)}">${esc(o)}${helpHi[i] && helpHi[i] !== o ? " / " + esc(helpHi[i]) : ""}</option>`).join("")}</select></label><label>${u("date")}<input name="d" type="date"></label>
+<button class="btn" type="submit">${wa ? u("send") : u("sendMail")}</button></form>` : "";
+
+  const ev = rowsOf("events");
+  const evList = list => `<div class="evs">${list.map(x => { const [dt, ...rest] = x.r.split("·"), [dth, ...resth] = x.rh.split("·"); return `<div class="ev"><div class="dt">${bi(dt.trim(), (dth || "").trim())}</div><div><h3>${bi(x.h, x.hh)}</h3>${rest.length ? `<p>${bi(rest.join("·").trim(), resth.join("·").trim())}</p>` : ""}</div></div>`; }).join("")}</div>`;
+  const people = items.map(x => { const n = x.name || ""; return `<div class="person"><div class="av">${pic(x.img) ? `<img src="${pic(x.img)}" alt="${esc(n)}">` : esc(initials(n))}</div><h3>${bi(n, x.nameHi)}</h3><span>${bi(x.role, x.roleHi)}</span></div>`; }).join("");
+  const cows = items.map(x => `<div class="cow"><div class="cimg">${pic(x.img) ? `<img src="${pic(x.img)}" alt="${esc(x.name)}" loading="lazy">` : cowSvg}</div><div class="t"><h3>${bi(x.name, x.nameHi)}</h3><div class="breed">${bi(x.breed, x.breedHi)}</div><p>${bi(x.story, x.storyHi)}</p></div>${wa ? `<a class="btn gold" href="${waText("I would like to sponsor " + (x.name || "a cow"))}" target="_blank" rel="noopener">${u("sponsor")}</a>` : `<button class="btn gold" ${go("donate")}>${u("sponsor")}</button>`}</div>`).join("");
+
+  const contactRows = contacts.map(x => { const v = x.r; const link = /mail/i.test(x.h) && /@/.test(v) ? "mailto:" + v : /phone|mobile|call|फ़ोन|फोन/i.test(x.h) && v.replace(/[^\d+]/g, "").length >= 6 ? "tel:" + v.replace(/[^\d+]/g, "") : /address|visit|location|पता/i.test(x.h) ? mapUrl : ""; const icon = /phone|mobile|call|फ़ोन|फोन/i.test(x.h) ? "phone" : /mail/i.test(x.h) ? "mail" : /address|visit|location|पता/i.test(x.h) ? "pin" : "dot"; return `<div class="crow">${ico(icon)}<div><small>${bi(x.h, x.hh)}</small>${link ? `<a href="${esc(link)}"${link.startsWith("http") ? ' target="_blank" rel="noopener"' : ""}>${bi(v, x.rh)}</a>` : bi(v, x.rh)}</div></div>`; }).join("");
+  const map = addrRow ? `<div class="map"><iframe title="Map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=${esc(encodeURIComponent(addrRow.r))}&z=15&output=embed"></iframe></div>` : "";
+  const soc = socials(d).map(([n, url]) => `<a href="${url}" target="_blank" rel="noopener">${n}</a>`).join(" · ");
+  const head = (t, s) => `<div class="sh"><h2>${T(t)}</h2>${d[s] ? `<p>${T(s)}</p>` : ""}</div>`;
+
+  const homeExtra = fam === "tm"
+    ? `<section class="page home alt"><div class="in"><div class="two">${timeList("timings", u("todayTimes"))}<div><div class="sh"><h2>${u("upcoming")}</h2></div>${evList(ev.slice(0, 3))}<div class="btns"><button class="btn ghost" ${go("events")}>${u("allFest")}</button></div></div></div></div></section>`
+    : `<section class="page home alt"><div class="in"><div class="sh"><h2>${u("meetCows")}</h2></div><div class="cards">${cows.split('<div class="cow">').slice(1, 4).map(x => '<div class="cow">' + x).join("")}</div><div class="btns"><button class="btn ghost" ${go("cows")}>${menu("cows")}</button><button class="btn" ${go("seva")}>${u("seeSeva")}</button></div></div></section>`;
+
+  return `<div class="dsite ${type}${cls}" data-page="${page}" data-lang="${d.lang === "hi" ? "hi" : "en"}"${style}>
+${d.announce ? `<div class="ann">${T("announce")}</div>` : ""}
+<nav><span class="brand">${logo}${T("name")}</span><div class="links">${nav}</div><button class="lang" onclick="var s=this.closest('.dsite');s.dataset.lang=s.dataset.lang==='hi'?'en':'hi'" aria-label="Change language">${u("lang")}</button></nav>${tick}
+<section class="page home hero"><div class="in hin"><div>${d.tagline ? `<span class="eyebrow">${T("tagline")}</span>` : ""}<h1>${T("title")}</h1><p>${T("intro")}</p><div class="btns"><button class="btn" ${go("donate")}>${T("ctaText")}</button><button class="btn ghost" ${go(fam === "tm" ? "darshan" : "visit")}>${menu(fam === "tm" ? "darshan" : "visit")}</button></div></div><div class="art">${pic(d.heroImg) ? `<img src="${pic(d.heroImg)}" alt="">` : DEV_ART[fam]}</div></div><div class="in" style="padding-top:0">${stats}</div></section>
+${homeExtra}
+<section class="page about"><div class="in"><div class="split"><div><h2 class="sh" style="font-size:clamp(30px,4.4cqw,46px);color:var(--deep)">${T("aboutTitle")}</h2>${pic(d.aboutImg) ? `<img class="aimg" src="${pic(d.aboutImg)}" alt="">` : ""}</div><p>${T("about")}</p></div>
+${fam === "tm" ? (items.length ? `<div style="margin-top:48px">${head("itemsTitle", "itemsIntro")}<div class="people">${people}</div></div>` : "") : (rowsOf("why").length && !d.hideWhy ? `<div style="margin-top:48px">${head("whyTitle", "whyIntro")}<div class="cards">${rowsOf("why").map(x => card(x)).join("")}</div></div>` : "")}</div></section>
+${fam === "tm" ? `<section class="page darshan"><div class="in">${head("darshanTitle", "darshanIntro")}<div class="two">${timeList("timings", u("hours"))}${timeList("aarti", T("aartiTitle"))}</div>${d.darshanNote ? `<p class="note">${T("darshanNote")}</p>` : ""}</div></section>
+<section class="page seva alt"><div class="in">${head("servicesTitle", "servicesIntro")}<div class="cards">${seva}</div>${d.annadan ? `<div class="note" style="margin-top:28px"><h3 style="color:var(--deep);margin-bottom:6px">${T("annadanTitle")}</h3><p>${T("annadan")}</p></div>` : ""}</div></section>
+<section class="page events"><div class="in">${head("eventsTitle", "eventsIntro")}${evList(ev)}</div></section>`
+: `<section class="page cows"><div class="in">${head("itemsTitle", "itemsIntro")}<div class="cards">${cows}</div>${d.adoptNote ? `<p class="note">${T("adoptNote")}</p>` : ""}</div></section>
+<section class="page seva alt"><div class="in">${head("servicesTitle", "servicesIntro")}<div class="cards">${seva}</div><div style="margin-top:48px" class="two"><div>${head("scheduleTitle", "scheduleIntro")}<ul class="sched">${rowsOf("schedule").map(x => `<li><b>${bi(x.h, x.hh)}</b>${bi(x.r, x.rh)}</li>`).join("")}</ul></div></div></div></section>
+<section class="page visit"><div class="in">${head("visitTitle", "visitIntro")}<div class="two">${timeList("timings", u("hours"))}<div><h3 style="font-size:24px;color:var(--deep);margin-bottom:12px">${T("volunteerTitle")}</h3>${d.volunteerIntro ? `<p style="margin-bottom:14px">${T("volunteerIntro")}</p>` : ""}${form}</div></div></div></section>`}
+<section class="page gallery${fam === "tm" ? " alt" : ""}"><div class="in">${head("galleryTitle", "galleryIntro")}<div class="gal">${photos}</div></div></section>
+<section class="page donate${fam === "gs" ? " alt" : ""}"><div class="in">${head("donateTitle", "donateIntro")}${donate}</div></section>
+<section class="page home band"><div class="in"><h2>${T("bandTitle")}</h2><button class="btn gold" ${go("donate")}>${u("donateNow")}</button></div></section>
+<section class="page contact"><div class="in">${head("contactTitle", "contactIntro")}<div class="split"><div>${contactRows}<div class="btns">${tel}${waBtn}${mapUrl ? `<a class="btn ghost" href="${esc(mapUrl)}" target="_blank" rel="noopener">${ico("pin")}${u("directions")}</a>` : ""}</div></div>${map}</div></div></section>
+<footer><div class="in"><div><div class="brand" style="color:inherit">${T("name")}</div><p style="margin-top:10px;opacity:.8">${T("tagline")}</p></div><div><h4>${u("pages")}</h4>${P.map(p => `<button ${go(p)}>${menu(p)}</button>`).join("")}</div><div><h4>${u("contact")}</h4>${contacts.map(x => `<p>${bi(x.r, x.rh)}</p>`).join("")}${soc ? `<p style="margin-top:10px">${soc}</p>` : ""}</div><div class="fbot">© ${T("name")}${d.footerNote ? ` · ${T("footerNote")}` : ""}</div></div></footer>
+${waButton(d)}
+</div>`;
+}
+
+export const css = legacyCss + v2Css + devCss;
 
 const IC = {
   doc:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
@@ -667,6 +889,7 @@ ${waButton(d)}${disc}
 }
 
 export function siteHtml(d, type, page = "home"){
+  if (designs[type] && DEV_PAGES[designs[type].family]) return devHtml(d, type, page);
   if (designs[type]) return proHtml(d, type, page);
   // Original six templates: same markup as before. New bits appear only when switched on.
   const cards = lines(d.list).map(x => { const [h,...r] = x.split(":"); return `<div class="card"><h3>${esc(h)}</h3><p>${esc(r.join(":").trim())}</p></div>`; }).join("");
